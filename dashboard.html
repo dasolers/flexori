@@ -631,7 +631,7 @@ async function loadCVViewsCard(email, token, isPro, hasCv) {
 function startCheckoutDash() {
   const email = localStorage.getItem('sb_user_email');
   if (!email) { window.location.href = '/register.html'; return; }
-  fetch('/.netlify/functions/create-checkout', {
+  fetch('/api/create-checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan: 'pro', email: email })

@@ -776,7 +776,7 @@ function startCheckoutProfile() {
     window.location.href = '/register.html';
     return;
   }
-  fetch('/.netlify/functions/create-checkout', {
+  fetch('/api/create-checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan: 'pro', email: email })

@@ -236,7 +236,7 @@ async function deleteUserAccount(){
   const confirmType=prompt('Esta acción es PERMANENTE e irreversible.\nBorra al usuario de waitlist, subscribers, scores, referidos, CV y Resend.\n\nPara confirmar, vuelve a escribir el email:');
   if(!confirmType || confirmType.trim().toLowerCase()!==clean){ alert('El email no coincide. Cancelado.'); return; }
   try{
-    const res=await fetch('/.netlify/functions/delete-account',{
+    const res=await fetch('/api/delete-account',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ adminPassword: sessionStorage.getItem('flexori_admin_pwd'), email: clean })
@@ -301,7 +301,7 @@ async function loadWaitlist(){
 
 async function loadJobs(){
   try{
-    const res = await fetch('/.netlify/functions/admin-jobs-list', {
+    const res = await fetch('/api/admin-jobs-list', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ adminPassword: sessionStorage.getItem('flexori_admin_pwd') })
@@ -391,7 +391,7 @@ function toggleDetail(id){
 
 async function updateJobStatus(id, status){
   try{
-    const res = await fetch('/.netlify/functions/admin-job-action', {
+    const res = await fetch('/api/admin-job-action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status, adminPassword: sessionStorage.getItem('flexori_admin_pwd') })
@@ -495,7 +495,7 @@ async function fetchServices(){
   };
   body.innerHTML = '<div class="loading">Cargando...</div>';
   try {
-    var res = await fetch('/.netlify/functions/admin-services', {
+    var res = await fetch('/api/admin-services', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'list', adminPassword: sessionStorage.getItem('flexori_admin_pwd') })
@@ -534,7 +534,7 @@ async function fetchServices(){
 
 async function updateService(id, status){
   try {
-    var res = await fetch('/.netlify/functions/admin-services', {
+    var res = await fetch('/api/admin-services', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'update', id: id, status: status, adminPassword: sessionStorage.getItem('flexori_admin_pwd') })

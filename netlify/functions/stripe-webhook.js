@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 
 exports.handler = async function(event, context) {
   const headers = {
@@ -54,7 +53,7 @@ exports.handler = async function(event, context) {
       }
 
       // Generate access token
-      const token = crypto.randomBytes(32).toString('hex');
+      const token = [...globalThis.crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
       // Save to Supabase

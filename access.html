@@ -117,7 +117,7 @@ async function verifyToken() {
   }
 
   try {
-    const res = await fetch('/.netlify/functions/verify-access', {
+    const res = await fetch('/api/verify-access', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token })

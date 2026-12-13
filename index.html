@@ -1313,7 +1313,7 @@ function getEmailContent(email, language) {
 async function sendWelcomeEmail(email, language) {
   const content = getEmailContent(email, language);
   try {
-    const response = await fetch('/.netlify/functions/send-email', {
+    const response = await fetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1394,7 +1394,7 @@ async function sendScoreEmail(email, language, finalScore, breakdown) {
   </div>`;
 
   try {
-    await fetch('/.netlify/functions/send-email', {
+    await fetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to: email, subject: t.subject, html })
@@ -1638,7 +1638,7 @@ async function fetchFromArbeitnow() {
 
 async function fetchFromHimalayas() {
   try {
-    const res = await fetchWithTimeout('/.netlify/functions/jobs-himalayas', {}, 8000);
+    const res = await fetchWithTimeout('/api/jobs-himalayas', {}, 8000);
     if (!res.ok) throw new Error();
     const data = await res.json();
     return data.jobs || [];
@@ -1696,7 +1696,7 @@ async function fetchFromWWR() {
 
 async function fetchFromAdzuna(){
   try {
-    const res = await fetchWithTimeout('/.netlify/functions/jobs-adzuna', {}, 8000);
+    const res = await fetchWithTimeout('/api/jobs-adzuna', {}, 8000);
     if (!res.ok) throw new Error();
     const data = await res.json();
     return data.jobs || [];
@@ -3138,7 +3138,7 @@ window.startCheckoutHome = async function(plan) {
   }
 
   try {
-    var response = await fetch('/.netlify/functions/create-checkout', {
+    var response = await fetch('/api/create-checkout', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({

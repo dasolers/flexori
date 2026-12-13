@@ -239,7 +239,7 @@ async function submitForm() {
           body: JSON.stringify({ email: email })
         }).catch(function(){});
         // Enviar email de bienvenida + agregar a Resend
-        fetch('/.netlify/functions/welcome-email', {
+        fetch('/api/welcome-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email })
@@ -270,7 +270,7 @@ async function submitForm() {
         }).catch(function(){});
         localStorage.removeItem('flexori_ref');
       }
-      fetch('/.netlify/functions/send-email', {
+      fetch('/api/send-email', {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({to: email, addToAudience: true, ref: localStorage.getItem('flexori_ref') || ''})

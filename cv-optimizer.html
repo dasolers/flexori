@@ -696,7 +696,7 @@ Respond ONLY in this exact JSON format (no markdown, no backticks):
           : `Analyze this CV for remote work. The file is a Word document named: ${selectedFile.name}. Please provide analysis based on the filename and available context, responding in the specified JSON format.`
         }];
 
-    const response = await fetch('/.netlify/functions/ai-proxy', {
+    const response = await fetch('/api/ai-proxy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -876,7 +876,7 @@ async function startCheckout(plan) {
 
   try {
     const email = localStorage.getItem('flexori_email') || '';
-    const response = await fetch('/.netlify/functions/create-checkout', {
+    const response = await fetch('/api/create-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

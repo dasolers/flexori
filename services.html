@@ -867,7 +867,7 @@ async function improveWithAI(){
   btn.disabled = true;
   try {
     var category = document.getElementById('s-category').options[document.getElementById('s-category').selectedIndex].text || 'servicios profesionales';
-    var res = await fetch('/.netlify/functions/ai-proxy', {
+    var res = await fetch('/api/ai-proxy', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
@@ -1033,7 +1033,7 @@ async function submitService(){
 
       // Email de confirmación en segundo plano solo en creación (no en cada edición)
       if(!isEdit){
-        fetch('/.netlify/functions/service-submitted-email', {
+        fetch('/api/service-submitted-email', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ name, email, title, category })

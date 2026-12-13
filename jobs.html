@@ -867,7 +867,7 @@ async function fetchArbeitnow(){
 
 async function fetchHimalayas(){
   try {
-    const r = await fetchWithTimeout('/.netlify/functions/jobs-himalayas', {}, 8000);
+    const r = await fetchWithTimeout('/api/jobs-himalayas', {}, 8000);
     if(!r.ok) return [];
     const d = await r.json();
     return d.jobs || [];
@@ -929,7 +929,7 @@ async function fetchJobicyNonTech(){
 
 async function fetchGetOnBoard(){
   try {
-    const r = await fetchWithTimeout('/.netlify/functions/jobs-getonboard', {}, 8000);
+    const r = await fetchWithTimeout('/api/jobs-getonboard', {}, 8000);
     if(!r.ok) return [];
     const d = await r.json();
     return (d.jobs || []);
@@ -938,7 +938,7 @@ async function fetchGetOnBoard(){
 
 async function fetchAdzuna(){
   try {
-    const r = await fetchWithTimeout('/.netlify/functions/jobs-adzuna', {}, 8000);
+    const r = await fetchWithTimeout('/api/jobs-adzuna', {}, 8000);
     if(!r.ok) return [];
     const d = await r.json();
     return d.jobs || [];

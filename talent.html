@@ -474,7 +474,7 @@ async function ctSend(){
   if(msg.length < 30){ err.textContent = 'El mensaje es muy corto (mínimo 30 caracteres).'; err.style.display = 'block'; return; }
   btn.disabled = true; btn.textContent = 'Enviando...';
   try {
-    var res = await fetch('/.netlify/functions/contact-talent', {
+    var res = await fetch('/api/contact-talent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + u.token },
       body: JSON.stringify({ profile_id: p.id, sender_name: name, message: msg })
