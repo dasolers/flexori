@@ -454,6 +454,33 @@ footer{border-top:1px solid var(--border);padding:36px 48px;display:flex;
 .mobile-sticky-cta .btn-solid{flex:1;text-align:center;padding:13px;font-size:14px}
 .mobile-sticky-cta .btn-score{flex:1;text-align:center;padding:13px;font-size:14px;border:1.5px solid rgba(29,158,117,0.5);border-radius:100px;color:#1D9E75;font-family:'Syne',sans-serif;font-weight:700;background:transparent;cursor:pointer}
 </style>
+
+<style>
+/* Corrección overflow horizontal móvil (2026-12-15): la tarjeta de audiencia
+   usaba .job-title con white-space:nowrap y las métricas de empresas forzaban
+   un ancho mínimo mayor que el viewport; overflow-x:hidden lo recortaba. */
+img,svg,video{max-width:100%}
+.hero>*,.aud-content>*,.diff-grid>*,.steps>*,.mkt-charts-grid>*,.tal-grid>*,.tal-paths>*,.jobs-grid>*,.hero-stats>*{min-width:0}
+.aud-visual{min-width:0;max-width:100%}
+.aud-visual .job-title{white-space:normal;overflow:visible;text-overflow:clip}
+@media(max-width:1100px){.aud-content.active{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.diff-grid{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.mkt-charts-grid{grid-template-columns:minmax(0,1fr)!important}.tal-grid,.tal-paths,.jobs-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){
+  .aud-visual{padding:16px}
+  .aud-visual .job-card{padding:20px!important}
+  .aud-visual>div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  .company-metric{min-width:0;padding:12px;gap:8px}
+  .cm-icon{width:32px;height:32px}
+  .cm-val{font-size:16px;overflow-wrap:anywhere}
+  .cm-label{overflow-wrap:anywhere}
+  .aud-content .btn-solid,.aud-content .btn-outline{max-width:100%;white-space:normal;text-align:center}
+  .mkt-bar-label{min-width:0;flex:0 1 120px}
+  .sbar-label{min-width:0;flex:0 1 100px}
+  #testimonios>div{grid-template-columns:minmax(0,1fr)!important}
+  .hero-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .waitlist-form{max-width:100%}
+}
+</style>
 </head>
 <body>
 <div class="grid-bg"></div>
