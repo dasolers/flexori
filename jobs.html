@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-HFYKRPJN1E"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-HFYKRPJN1E');</script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<meta name="description" content="Find remote jobs worldwide. Browse hundreds of verified remote opportunities on Flexori — the global remote careers platform."/>
-<meta name="keywords" content="remote jobs, trabajo remoto, empleos remotos, remote work, flexori jobs, virtual assistant, asistente virtual, customer support, trabajo remoto latam"/>
-<link rel="canonical" href="https://flexori.work/jobs.html"/>
-<meta property="og:title" content="Remote Jobs — Flexori"/>
-<meta property="og:description" content="Find your next remote opportunity. Hundreds of real remote jobs updated daily."/>
-<meta property="og:url" content="https://flexori.work/jobs.html"/>
+<meta name="description" content="Empleos remotos reales actualizados a diario para talento de Latinoamérica. Filtra por categoría, tipo y región en Flexori."/>
+<link rel="canonical" href="https://flexori.work/jobs"/>
+<meta property="og:title" content="Empleos remotos para talento LATAM — Flexori"/>
+<meta property="og:type" content="website"/>
+<meta property="og:image" content="https://flexori.work/og-image.png"/>
+<meta property="og:description" content="Vacantes remotas reales actualizadas a diario, pensadas para profesionales de Latinoamérica."/>
+<meta property="og:url" content="https://flexori.work/jobs"/>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231D9E75'/><text x='16' y='23' font-family='Arial' font-size='20' font-weight='bold' fill='%230D1321' text-anchor='middle'>F</text></svg>"/>
-<title>Remote Jobs — Flexori</title>
+<title>Empleos remotos para talento LATAM — Flexori</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
@@ -270,8 +271,8 @@ footer{border-top:1px solid rgba(255,255,255,0.07);padding:32px 48px;
 
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="Empleos Remotos Globales — Flexori"/>
-  <meta name="twitter:description" content="Encuentra empleos remotos verificados de empresas globales. 300+ vacantes actualizadas diariamente para profesionales LATAM."/>
-  <meta name="twitter:image" content="https://flexori.work/Log-image.png"/>
+  <meta name="twitter:description" content="Encuentra empleos remotos verificados de empresas globales. Vacantes actualizadas a diario para profesionales LATAM."/>
+  <meta name="twitter:image" content="https://flexori.work/og-image.png"/>
   <meta name="twitter:site" content="@FlexoriWork"/>
 </head>
 <body>
@@ -654,11 +655,7 @@ pt:{
 
 const FL={en:'🇺🇸',es:'🇪🇸',fr:'🇫🇷',pt:'🇧🇷'};
 const FC={en:'EN',es:'ES',fr:'FR',pt:'PT'};
-let lang=(function(){try{var _l=localStorage.getItem('flexori_lang');if(_l&&['en','es','fr','pt'].includes(_l))return _l;}catch(e){}return 'en';})();
-const bl=navigator.language||'en';
-if(bl.startsWith('es'))lang='es';
-else if(bl.startsWith('fr'))lang='fr';
-else if(bl.startsWith('pt'))lang='pt';
+let lang=(function(){try{var _l=localStorage.getItem('flexori_lang');if(_l&&['en','es','fr','pt'].includes(_l))return _l;}catch(e){}return 'es';})();
 
 function applyLang(l){
   const t=T[l];
@@ -946,20 +943,8 @@ async function fetchAdzuna(){
 }
 
 function getFallback(){
-  return [
-    {id:'f1',title:'Virtual Assistant',company:'Remote Team Co',logo:'',category:'Virtual Assistant',tags:['Admin','Remote','Async'],type:'part_time',url:'https://flexori.work',date:new Date().toISOString(),salary:'$15–$25/hr',location:'Worldwide',description:'We are looking for a detail-oriented Virtual Assistant to support our remote team. Tasks include email management, calendar scheduling, data entry, research, and administrative support. Excellent written English required. Experience with Google Workspace and Slack preferred.',source:'Flexori'},
-    {id:'f2',title:'Bilingual Customer Support Agent',company:'SupportHub',logo:'',category:'Customer Service',tags:['Spanish','English','Support'],type:'full_time',url:'https://flexori.work',date:new Date().toISOString(),salary:'$1,200–$1,800/mo',location:'LATAM',description:'Join our bilingual support team helping customers in Spanish and English. You will handle tickets, live chat, and email support. Strong communication skills in both languages required. Previous customer service experience preferred.',source:'Flexori'},
-    {id:'f3',title:'Administrative Assistant',company:'Global Remote Inc',logo:'',category:'Administrative',tags:['Admin','Coordination','Remote'],type:'full_time',url:'https://flexori.work',date:new Date().toISOString(),salary:'$800–$1,200/mo',location:'Worldwide',description:'Remote Administrative Assistant needed to support our leadership team. Responsibilities include document management, meeting coordination, travel arrangements, and general office support. Proficiency in Microsoft Office and Google Workspace required.',source:'Flexori'},
-    {id:'f4',title:'Community Manager',company:'TechStartup',logo:'',category:'Community',tags:['Social Media','Community','Content'],type:'full_time',url:'https://flexori.work',date:new Date().toISOString(),salary:'$1,500–$2,500/mo',location:'Worldwide',description:'Manage and grow our online community across Discord, Twitter, and LinkedIn. Create engaging content, moderate discussions, and build meaningful relationships with our users. Experience in community management and excellent communication skills required.',source:'Flexori'},
-    {id:'f5',title:'Data Entry Specialist',company:'DataFlow Corp',logo:'',category:'Data Entry',tags:['Data Entry','Excel','Remote'],type:'contract',url:'https://flexori.work',date:new Date().toISOString(),salary:'$10–$15/hr',location:'Worldwide',description:'We need accurate and fast data entry specialists for an ongoing remote project. Tasks include entering, updating, and verifying data in our systems. Attention to detail and proficiency in Excel or Google Sheets required. Flexible hours.',source:'Flexori'},
-    {id:'f6',title:'Spanish-English Translator',company:'LinguaRemote',logo:'',category:'Translation',tags:['Spanish','English','Translation'],type:'freelance',url:'https://flexori.work',date:new Date().toISOString(),salary:'$0.08–$0.12/word',location:'Worldwide',description:'Freelance translator needed for Spanish-English and English-Spanish document translation. Topics include marketing, legal, and technical content. Native or near-native proficiency in both languages required. CAT tool experience preferred.',source:'Flexori'},
-    {id:'f7',title:'Senior Frontend Developer',company:'Automattic',logo:'',category:'Software Development',tags:['React','TypeScript'],type:'full_time',url:'https://automattic.com/work-with-us/',date:new Date().toISOString(),salary:'$90k–$130k',location:'Worldwide',description:'Work on WordPress.com and other products used by millions worldwide.',source:'Flexori'},
-    {id:'f8',title:'Product Designer',company:'Buffer',logo:'',category:'Design',tags:['Figma','UX'],type:'full_time',url:'https://buffer.com/journey/',date:new Date().toISOString(),salary:'$85k–$110k',location:'Worldwide',description:'Help shape the future of social media tools for creators and businesses.',source:'Flexori'},
-    {id:'f9',title:'Growth Marketing Manager',company:'Hotjar',logo:'',category:'Marketing',tags:['Growth','Analytics'],type:'full_time',url:'https://www.hotjar.com/jobs/',date:new Date().toISOString(),salary:'$75k–$95k',location:'Europe',description:'Drive user acquisition and revenue growth. Own key growth channels.',source:'Flexori'},
-    {id:'f10',title:'Customer Success Manager',company:'Intercom',logo:'',category:'Customer Service',tags:['SaaS','CRM'],type:'full_time',url:'https://www.intercom.com/careers/',date:new Date().toISOString(),salary:'$70k–$90k',location:'Worldwide',description:'Manage a portfolio of accounts, drive adoption, and ensure renewals.',source:'Flexori'},
-    {id:'f11',title:'Executive Virtual Assistant',company:'C-Suite Support',logo:'',category:'Virtual Assistant',tags:['Executive','Calendar','Remote'],type:'part_time',url:'https://flexori.work',date:new Date().toISOString(),salary:'$20–$35/hr',location:'USA / Canada',description:'Executive VA needed for C-level support. Calendar management, travel coordination, meeting preparation, and confidential document handling. Minimum 3 years EA experience required.',source:'Flexori'},
-    {id:'f12',title:'Social Media Manager',company:'BrandBoost',logo:'',category:'Community',tags:['Instagram','TikTok','Content'],type:'full_time',url:'https://flexori.work',date:new Date().toISOString(),salary:'$1,800–$2,800/mo',location:'LATAM',description:'Manage social media presence across Instagram, TikTok, and Facebook for our brand portfolio. Create content calendars, design posts, and grow engagement. Spanish content creation required.',source:'Flexori'}
-  ];
+  // Sin empleos inventados: si las fuentes fallan, se muestra el estado vacío honesto.
+  return [];
 }
 
 function initials(c){return (c||'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}

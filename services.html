@@ -6,6 +6,14 @@
 <title>Ofrece tus Servicios Remotos — Flexori</title>
 <link rel="canonical" href="https://flexori.work/services.html"/>
 <meta name="description" content="Publica tu perfil de servicios freelance en Flexori y conecta con empresas remotas que buscan talento como el tuyo.">
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Ofrece tus servicios remotos — Flexori"/>
+<meta property="og:description" content="Publica tu perfil de servicios y conecta con empresas que buscan talento remoto como el tuyo."/>
+<meta property="og:image" content="https://flexori.work/og-image.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Ofrece tus servicios remotos — Flexori"/>
+<meta name="twitter:description" content="Publica tu perfil de servicios y conecta con empresas que buscan talento remoto como el tuyo."/>
+<meta name="twitter:image" content="https://flexori.work/og-image.png"/>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1D9E75">
 <link rel="apple-touch-icon" href="/icons/icon-152x152.png">
@@ -132,9 +140,10 @@ footer a{color:var(--green);text-decoration:none}
 </style>
 <script>
 (function(){
-  var lang = (new URLSearchParams(window.location.search).get('lang')) || localStorage.getItem('flexori_lang') || (navigator.language||'es').slice(0,2);
+  var _qp = new URLSearchParams(window.location.search).get('lang');
+  var lang = _qp || localStorage.getItem('flexori_lang') || 'es';
   if(!['es','en','fr','pt'].includes(lang)) lang='es';
-  localStorage.setItem('flexori_lang', lang);
+  if(_qp) localStorage.setItem('flexori_lang', lang);
   window._lang = lang;
   document.addEventListener('DOMContentLoaded', function(){
     document.querySelectorAll('[data-en]').forEach(function(el){
