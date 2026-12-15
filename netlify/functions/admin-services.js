@@ -7,8 +7,13 @@ exports.handler = async function(event) {
   try {
     const { action, id, status, adminPassword } = JSON.parse(event.body || '{}');
 
-    if (adminPassword !== process.env.ADMIN_PASSWORD) {
+    if (!process.env.ADMIN_PASSWORD || adminPassword !== process.env.ADMIN_PASSWORD) {
       return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
+    }
+
+    // Solo validar la contraseña del panel admin (sin leer datos).
+    if (action === 'auth') {
+      return { statusCode: 200, headers, body: JSON.stringify({ success: true }) };
     }
 
     const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';

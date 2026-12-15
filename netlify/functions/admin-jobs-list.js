@@ -9,7 +9,7 @@ exports.handler = async function(event) {
   try {
     const { adminPassword } = JSON.parse(event.body);
 
-    if (adminPassword !== process.env.ADMIN_PASSWORD) {
+    if (!process.env.ADMIN_PASSWORD || adminPassword !== process.env.ADMIN_PASSWORD) {
       return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
     }
 

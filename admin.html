@@ -197,27 +197,36 @@ input[type=password]:focus{border-color:var(--border-green)}
 <script>
 const SUPABASE_URL='https://kkkgtwripyaxgmmdsqhg.supabase.co';
 const SUPABASE_KEY=['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9','eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtra2d0d3JpcHlheGdtbWRzcWhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODgyNDEsImV4cCI6MjA5NDU2NDI0MX0','XKDKt1jAR7kCLktP19olgTuhzT9s2PkknqBWwIAkiRU'].join('.');
-// Password verificado via hash SHA-256 — no almacenado en texto plano
+// Password verificado en el servidor contra ADMIN_PASSWORD (Cloudflare)
 
 let waitlistData=[], jobsData=[];
 
 async function checkLogin(){
   const pwd=document.getElementById('pwd-input').value;
-  const encoder = new TextEncoder();
-  const data = encoder.encode(pwd);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
-  const VALID_HASH = '82278096f8f3dc5e52654e8b6dccb97448b2325cf67228257807a3ecd69ae12a';
-  if(hashHex === VALID_HASH){
-    // Guardar password en sessionStorage (se borra al cerrar pestaña) para autenticar acciones de escritura
-    sessionStorage.setItem('flexori_admin_pwd', pwd);
-    document.getElementById('login-screen').style.display='none';
-    document.getElementById('dashboard').style.display='block';
-    loadAll();
-  } else {
-    document.getElementById('login-error').style.display='block';
-    document.getElementById('pwd-input').value='';
+  const errorEl=document.getElementById('login-error');
+  try{
+    // Validar contra el servidor: es la misma contraseña que exigen
+    // /api/admin-services, /api/admin-jobs-list y demás acciones admin.
+    const res=await fetch('/api/admin-services',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ action:'auth', adminPassword:pwd })
+    });
+    if(res.ok){
+      // Guardar password en sessionStorage (se borra al cerrar pestaña) para autenticar acciones de escritura
+      sessionStorage.setItem('flexori_admin_pwd', pwd);
+      errorEl.style.display='none';
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('dashboard').style.display='block';
+      loadAll();
+    } else {
+      errorEl.textContent='Incorrect password';
+      errorEl.style.display='block';
+      document.getElementById('pwd-input').value='';
+    }
+  }catch(e){
+    errorEl.textContent='Error de conexión. Inténtalo de nuevo.';
+    errorEl.style.display='block';
   }
 }
 
@@ -307,6 +316,7 @@ async function loadJobs(){
       body: JSON.stringify({ adminPassword: sessionStorage.getItem('flexori_admin_pwd') })
     });
     const result = await res.json();
+    if (!res.ok) throw new Error(result.error || ('HTTP ' + res.status));
     jobsData = result.jobs || [];
     renderJobs();
     renderStats();
