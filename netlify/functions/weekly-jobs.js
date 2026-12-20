@@ -1,9 +1,35 @@
-const AUDIENCE_ID = '6e26b2aa-f4b4-4214-8b62-201be98e1a25';
+// Correo de empleos por rotación gratuita por lotes.
+//
+// Antes: un Broadcast de Resend a toda la audiencia (~1.273 contactos), que
+// supera el límite gratuito de marketing (1.000 contactos) y por eso fallaba.
+// Ahora: envío transaccional individual a ~80 personas/día (límite gratuito
+// transaccional: 100/día y 3.000/mes; se dejan ~20 de margen para correos de
+// servicio). Con ~1.273 personas el ciclo completo tarda ~16 días, así que
+// cada persona recibe el correo cada 2-3 semanas.
+//
+// La rotación sale de Supabase (tabla waitlist), ordenando por
+// weekly_jobs_sent_at más antiguo, con quienes nunca lo han recibido primero.
+// Tras cada envío aceptado por Resend se actualiza weekly_jobs_sent_at.
+//
+// Disparo: diario vía GitHub Actions (ver docs/correo-semanal-rotacion.md).
+// La ruta /api/weekly-jobs exige header x-cron-secret (functions/api/[name].js).
+//
+// Modos (todos tras x-cron-secret):
+//   POST /api/weekly-jobs              → envía el lote del día
+//   POST /api/weekly-jobs?status=true  → conteos, no envía
+//   POST /api/weekly-jobs?dry_run=true → empleos y destinatarios previstos, no envía
+//   ?limit=N                           → tamaño del lote (máx. 80)
+
+const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';
+const DAILY_BATCH = 80;          // bajo el límite gratuito de 100/día
+const MIN_INTERVAL_DAYS = 13;    // nadie recibe más seguido que ~cada 2 semanas
+const MIN_REAL_JOBS = 3;         // con menos empleos reales se cancela la corrida
+const MAX_CONSECUTIVE_FAILURES = 5;
 
 // Categorías operativas que queremos priorizar
 const OPERATIVE_CATEGORIES = [
   'customer-support',
-  'marketing', 
+  'marketing',
   'sales',
   'writing',
   'hr',
@@ -21,10 +47,26 @@ const OPERATIVE_KEYWORDS = [
   'product manager', 'growth', 'email marketing', 'seo'
 ];
 
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Token de baja firmado (HMAC-SHA256) para el enlace de cancelación.
+// Secreto: UNSUBSCRIBE_SECRET si existe; si no, CRON_SECRET.
+async function unsubscribeToken(email, secret) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(email.toLowerCase()));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function fetchOperativeJobs() {
   const jobs = [];
 
-  // Buscar por cada categoría operativa en Remotive
   try {
     const promises = OPERATIVE_CATEGORIES.map(cat =>
       fetch(`https://remotive.com/api/remote-jobs?category=${cat}&limit=10`, {
@@ -35,6 +77,7 @@ async function fetchOperativeJobs() {
     const results = await Promise.all(promises);
     results.forEach(data => {
       (data.jobs || []).forEach(j => {
+        if (!j.title || !j.company_name || !j.url) return;
         jobs.push({
           title: j.title,
           company: j.company_name,
@@ -46,15 +89,13 @@ async function fetchOperativeJobs() {
         });
       });
     });
-  } catch(e) {}
+  } catch (e) {}
 
-  // Filtrar por keywords operativas
   const filtered = jobs.filter(j => {
     const text = (j.title + ' ' + j.category).toLowerCase();
     return OPERATIVE_KEYWORDS.some(kw => text.includes(kw));
   });
 
-  // Deduplicar por título + empresa
   const seen = new Set();
   const unique = filtered.filter(j => {
     const key = (j.title + j.company).toLowerCase().replace(/\s/g, '');
@@ -63,38 +104,18 @@ async function fetchOperativeJobs() {
     return true;
   });
 
-  // Si hay suficientes operativos, usar esos. Si no, completar con fallback
-  if (unique.length >= 5) {
-    return unique.slice(0, 5);
-  }
-
-  // Fallback con empleos operativos curados
-  const fallback = [
-    { title: 'Virtual Assistant', company: 'Remote Team Co', location: 'Worldwide', salary: '$800–$1,200/mes', url: 'https://flexori.work/jobs.html', type: 'part-time' },
-    { title: 'Bilingual Customer Support', company: 'SupportHub', location: 'LATAM', salary: '$1,200–$1,800/mes', url: 'https://flexori.work/jobs.html', type: 'full-time' },
-    { title: 'Community Manager', company: 'Tech Startup', location: 'Remote', salary: '$1,500–$2,000/mes', url: 'https://flexori.work/jobs.html', type: 'full-time' },
-    { title: 'Content Writer (Spanish)', company: 'Digital Agency', location: 'Worldwide', salary: '$1,000–$1,500/mes', url: 'https://flexori.work/jobs.html', type: 'freelance' },
-    { title: 'Data Entry Specialist', company: 'DataCorp', location: 'Worldwide', salary: '$600–$900/mes', url: 'https://flexori.work/jobs.html', type: 'part-time' }
-  ];
-
-  // Mezclar los únicos encontrados con fallback hasta tener 5
-  const combined = [...unique, ...fallback];
-  const seenFinal = new Set();
-  return combined.filter(j => {
-    const key = (j.title + j.company).toLowerCase().replace(/\s/g, '');
-    if (seenFinal.has(key)) return false;
-    seenFinal.add(key);
-    return true;
-  }).slice(0, 5);
+  // Solo empleos reales. Sin fallback inventado: si hay pocos, se envían los
+  // que haya (si alcanzan el mínimo) o se cancela la corrida.
+  return unique.slice(0, 5);
 }
 
-function buildEmailHTML(jobs, lang) {
+function buildEmailHTML(jobs, lang, unsubscribeUrl) {
   const t = {
     es: {
       subject: '🌍 Empleos Remotos de la Semana — Flexori',
       title: 'Los mejores empleos remotos',
       subtitle: 'de esta semana',
-      intro: 'Seleccionamos empleos para todos los perfiles — desde básicos hasta avanzados. Actualizados cada lunes.',
+      intro: 'Seleccionamos empleos para todos los perfiles — desde básicos hasta avanzados.',
       apply: 'Ver empleo →',
       more: 'Ver todos los empleos →',
       unsub: 'Cancelar suscripción',
@@ -104,7 +125,7 @@ function buildEmailHTML(jobs, lang) {
       subject: '🌍 Remote Jobs of the Week — Flexori',
       title: 'Best remote jobs',
       subtitle: 'this week',
-      intro: 'We handpicked remote jobs for all profiles — from entry level to senior. Updated every Monday.',
+      intro: 'We handpicked remote jobs for all profiles — from entry level to senior.',
       apply: 'View job →',
       more: 'View all jobs →',
       unsub: 'Unsubscribe',
@@ -114,7 +135,7 @@ function buildEmailHTML(jobs, lang) {
       subject: '🌍 Emplois à Distance de la Semaine — Flexori',
       title: 'Meilleurs emplois à distance',
       subtitle: 'cette semaine',
-      intro: 'Nous avons sélectionné des emplois pour tous les profils. Mis à jour chaque lundi.',
+      intro: 'Nous avons sélectionné des emplois pour tous les profils.',
       apply: "Voir l'emploi →",
       more: 'Voir tous les emplois →',
       unsub: 'Se désabonner',
@@ -124,7 +145,7 @@ function buildEmailHTML(jobs, lang) {
       subject: '🌍 Vagas Remotas da Semana — Flexori',
       title: 'Melhores vagas remotas',
       subtitle: 'desta semana',
-      intro: 'Selecionamos vagas para todos os perfis. Atualizadas toda segunda-feira.',
+      intro: 'Selecionamos vagas para todos os perfis.',
       apply: 'Ver vaga →',
       more: 'Ver todas as vagas →',
       unsub: 'Cancelar inscrição',
@@ -136,14 +157,14 @@ function buildEmailHTML(jobs, lang) {
     <div style="background:#1A2338;border:1px solid rgba(29,158,117,0.2);border-radius:14px;padding:20px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
         <div style="flex:1;min-width:0;">
-          <div style="font-size:15px;font-weight:700;color:#ffffff;margin-bottom:4px;">${j.title}</div>
-          <div style="font-size:13px;color:#A8A69E;">${j.company} · ${j.location}</div>
+          <div style="font-size:15px;font-weight:700;color:#ffffff;margin-bottom:4px;">${esc(j.title)}</div>
+          <div style="font-size:13px;color:#A8A69E;">${esc(j.company)} · ${esc(j.location)}</div>
         </div>
-        ${j.salary ? `<span style="background:rgba(29,158,117,0.15);color:#1D9E75;border:1px solid rgba(29,158,117,0.3);border-radius:100px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0;">${j.salary}</span>` : ''}
+        ${j.salary ? `<span style="background:rgba(29,158,117,0.15);color:#1D9E75;border:1px solid rgba(29,158,117,0.3);border-radius:100px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0;">${esc(j.salary)}</span>` : ''}
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span style="background:rgba(107,163,214,0.15);color:#6ba3d6;border:1px solid rgba(107,163,214,0.3);border-radius:100px;padding:3px 10px;font-size:11px;">${j.type}</span>
-        <a href="${j.url}" style="color:#1D9E75;font-size:13px;font-weight:600;text-decoration:none;">${t.apply}</a>
+        <span style="background:rgba(107,163,214,0.15);color:#6ba3d6;border:1px solid rgba(107,163,214,0.3);border-radius:100px;padding:3px 10px;font-size:11px;">${esc(j.type)}</span>
+        <a href="${esc(j.url)}" style="color:#1D9E75;font-size:13px;font-weight:600;text-decoration:none;">${t.apply}</a>
       </div>
     </div>
   `).join('');
@@ -174,7 +195,6 @@ function buildEmailHTML(jobs, lang) {
         </div>
       </div>
 
-      <!-- CTA DASHBOARD Y PERFIL -->
       <div style="background:#131B2E;border:1px solid rgba(29,95,163,0.2);border-radius:16px;padding:24px;margin-top:16px;text-align:center;">
         <div style="font-size:14px;color:#A8A69E;margin-bottom:16px;">¿Ya completaste tu Remote Digital Passport?</div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
@@ -185,7 +205,7 @@ function buildEmailHTML(jobs, lang) {
 
       <p style="text-align:center;margin-top:24px;font-size:12px;color:rgba(168,166,158,0.5);">
         ${t.footer} · <a href="https://flexori.work" style="color:rgba(168,166,158,0.5);">flexori.work</a><br>
-        <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:rgba(168,166,158,0.4);">${t.unsub}</a>
+        <a href="${esc(unsubscribeUrl)}" style="color:rgba(168,166,158,0.4);">${t.unsub}</a>
       </p>
     </div>
   </div>`
@@ -193,7 +213,6 @@ function buildEmailHTML(jobs, lang) {
 }
 
 async function notifyFailure(key, stage, detail) {
-  // Avisa a hola@flexori.work si el envío semanal falla, para que no pase en silencio
   try {
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -201,77 +220,192 @@ async function notifyFailure(key, stage, detail) {
       body: JSON.stringify({
         from: 'Flexori Alertas <hola@flexori.work>',
         to: 'hola@flexori.work',
-        subject: '⚠️ Falló el email semanal de empleos',
-        html: `<p>El envío semanal falló en la etapa: <strong>${stage}</strong>.</p><pre style="white-space:pre-wrap;font-size:12px">${String(JSON.stringify(detail, null, 2)).replace(/</g, '&lt;')}</pre><p>Revisa Netlify → Logs → Functions → weekly-jobs y Resend → Broadcasts.</p>`
+        subject: '⚠️ Falló el correo de empleos por rotación',
+        html: `<p>El envío por rotación falló en la etapa: <strong>${esc(stage)}</strong>.</p><pre style="white-space:pre-wrap;font-size:12px">${esc(JSON.stringify(detail, null, 2))}</pre><p>Revisa Cloudflare Pages → Logs y Resend.</p>`
       })
     });
   } catch (e) { console.error('notifyFailure error', e); }
 }
 
-exports.handler = async function(event, context) {
+exports.handler = async function (event, context) {
   const headers = { 'Content-Type': 'application/json' };
+  const params = (event && event.queryStringParameters) || {};
+  const batchSize = Math.max(1, Math.min(parseInt(params.limit) || DAILY_BATCH, DAILY_BATCH));
 
-  // Netlify bloquea la invocación por URL de funciones programadas en producción:
-  // solo llega aquí la ejecución del horario (lunes 9:00 UTC) o el botón "Run now".
-  // (Netlify envía estas ejecuciones como POST con { next_run } en el body.)
-  console.log('weekly-jobs invocado', event.httpMethod || 'sin método', (event.body || '').slice(0, 120));
+  const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
+  const RESEND_KEY = process.env.RESEND_API_KEY_FULL || process.env.RESEND_API_KEY;
+  const UNSUB_SECRET = process.env.UNSUBSCRIBE_SECRET || process.env.CRON_SECRET;
 
-  const RESEND_KEY_FULL = process.env.RESEND_API_KEY_FULL;
-  const rs = { 'Authorization': `Bearer ${RESEND_KEY_FULL}`, 'Content-Type': 'application/json' };
+  if (!SUPABASE_KEY || !RESEND_KEY || !UNSUB_SECRET) {
+    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Faltan variables de entorno (SUPABASE_SERVICE_KEY, RESEND_API_KEY_FULL, UNSUBSCRIBE_SECRET o CRON_SECRET)' }) };
+  }
+
+  const supaHeaders = {
+    'apikey': SUPABASE_KEY,
+    'Authorization': `Bearer ${SUPABASE_KEY}`,
+    'Content-Type': 'application/json'
+  };
+
+  // Elegibles hoy: sin baja, y nunca recibieron o recibieron hace >= MIN_INTERVAL_DAYS.
+  const cutoff = new Date(Date.now() - MIN_INTERVAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const eligibleFilter =
+    `weekly_jobs_unsubscribed_at=is.null`
+    + `&or=(weekly_jobs_sent_at.is.null,weekly_jobs_sent_at.lt.${encodeURIComponent(cutoff)})`;
 
   try {
+    if (params.status === 'true') {
+      const count = async (filter) => {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/waitlist?select=email&${filter}&limit=5000`, { headers: supaHeaders });
+        const rows = await r.json();
+        if (!Array.isArray(rows)) throw new Error('Supabase: ' + JSON.stringify(rows).slice(0, 200));
+        return new Set(rows.map(x => (x.email || '').toLowerCase()).filter(Boolean)).size;
+      };
+      const total = await count('email=not.is.null');
+      const eligible = await count(eligibleFilter);
+      const unsubscribed = await count('weekly_jobs_unsubscribed_at=not.is.null');
+      return {
+        statusCode: 200, headers,
+        body: JSON.stringify({
+          total_en_waitlist: total,
+          elegibles_hoy: eligible,
+          dados_de_baja: unsubscribed,
+          lote_diario: batchSize,
+          dias_para_ciclo_completo_aprox: Math.ceil(Math.max(total - unsubscribed, 0) / batchSize)
+        }, null, 2)
+      };
+    }
+
     const jobs = await fetchOperativeJobs();
-    if (!jobs || jobs.length === 0) {
-      await notifyFailure(RESEND_KEY_FULL, 'obtener empleos', { message: 'No se obtuvieron empleos' });
-      return { statusCode: 500, headers, body: JSON.stringify({ error: 'No jobs fetched' }) };
-    }
-    const emailContent = buildEmailHTML(jobs, 'es');
-    const fecha = new Date().toISOString().slice(0, 10);
-
-    // 1. Crear el broadcast (segment_id es el nombre actual; audience_id como respaldo)
-    const base = {
-      name: `Empleos semanales ${fecha}`,
-      from: 'Flexori <hola@flexori.work>',
-      subject: emailContent.subject,
-      html: emailContent.html
-    };
-    let createRes = await fetch('https://api.resend.com/broadcasts', {
-      method: 'POST', headers: rs, body: JSON.stringify({ ...base, segment_id: AUDIENCE_ID })
-    });
-    let created = await createRes.json();
-    if (!createRes.ok || !created.id) {
-      console.warn('segment_id falló, reintentando con audience_id', created);
-      createRes = await fetch('https://api.resend.com/broadcasts', {
-        method: 'POST', headers: rs, body: JSON.stringify({ ...base, audience_id: AUDIENCE_ID })
-      });
-      created = await createRes.json();
-    }
-    if (!createRes.ok || !created.id) {
-      console.error('Error creando broadcast', created);
-      await notifyFailure(RESEND_KEY_FULL, 'crear broadcast', created);
-      return { statusCode: 500, headers, body: JSON.stringify({ error: 'create failed', details: created }) };
+    if (!jobs || jobs.length < MIN_REAL_JOBS) {
+      // Sin empleos reales suficientes no se envía nada (nunca inventados).
+      console.warn('Corrida cancelada: empleos reales insuficientes', jobs && jobs.length);
+      return {
+        statusCode: 200, headers,
+        body: JSON.stringify({ skipped: true, reason: 'empleos reales insuficientes', jobs_found: jobs ? jobs.length : 0, enviados: 0 })
+      };
     }
 
-    // 2. Enviarlo explícitamente (antes quedaba en borrador)
-    const sendRes = await fetch(`https://api.resend.com/broadcasts/${created.id}/send`, {
-      method: 'POST', headers: rs, body: JSON.stringify({})
-    });
-    const sent = await sendRes.json().catch(() => ({}));
-    if (!sendRes.ok || sent.error || sent.statusCode >= 400) {
-      console.error('Error enviando broadcast', created.id, sent);
-      await notifyFailure(RESEND_KEY_FULL, 'enviar broadcast ' + created.id, sent);
-      return { statusCode: 500, headers, body: JSON.stringify({ error: 'send failed', broadcast_id: created.id, details: sent }) };
+    // Lote del día: los que llevan más tiempo sin recibir, nunca-recibidos primero.
+    const query = `${SUPABASE_URL}/rest/v1/waitlist?select=email,weekly_jobs_sent_at`
+      + `&${eligibleFilter}`
+      + `&order=weekly_jobs_sent_at.asc.nullsfirst,created_at.asc`
+      + `&limit=${batchSize * 2}`; // margen para deduplicar correos repetidos
+    const res = await fetch(query, { headers: supaHeaders });
+    const rows = await res.json();
+    if (!Array.isArray(rows)) {
+      await notifyFailure(RESEND_KEY, 'consultar waitlist', rows);
+      return { statusCode: 500, headers, body: JSON.stringify({ error: 'Supabase query failed', details: rows }) };
     }
 
-    console.log('Broadcast enviado', created.id, jobs.length, 'empleos');
+    const seen = new Set();
+    const recipients = [];
+    for (const row of rows) {
+      const email = (row.email || '').trim();
+      const key = email.toLowerCase();
+      if (!email || seen.has(key)) continue;
+      seen.add(key);
+      recipients.push(email);
+      if (recipients.length >= batchSize) break;
+    }
+
+    if (params.dry_run === 'true') {
+      return {
+        statusCode: 200, headers,
+        body: JSON.stringify({
+          dry_run: true,
+          empleos: jobs.map(j => `${j.title} — ${j.company}`),
+          destinatarios_previstos: recipients.length,
+          enviados: 0
+        }, null, 2)
+      };
+    }
+
+    let sent = 0, failed = 0, consecutiveFailures = 0, stoppedReason = null;
+
+    for (const email of recipients) {
+      const token = await unsubscribeToken(email, UNSUB_SECRET);
+      const unsubscribeUrl = `https://flexori.work/api/unsubscribe-weekly?email=${encodeURIComponent(email)}&token=${token}`;
+      const emailContent = buildEmailHTML(jobs, 'es', unsubscribeUrl);
+
+      let emailRes;
+      try {
+        emailRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: 'Flexori <hola@flexori.work>',
+            to: email,
+            subject: emailContent.subject,
+            html: emailContent.html,
+            headers: {
+              'List-Unsubscribe': `<${unsubscribeUrl}>`,
+              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+            }
+          })
+        });
+      } catch (e) {
+        failed++; consecutiveFailures++;
+        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) { stoppedReason = 'errores repetidos de red'; break; }
+        continue;
+      }
+
+      if (!emailRes.ok) {
+        failed++; consecutiveFailures++;
+        const err = await emailRes.json().catch(() => ({}));
+        const msg = (err.message || err.name || '').toLowerCase();
+        if (emailRes.status === 429 || msg.includes('quota') || msg.includes('rate') || msg.includes('limit')) {
+          stoppedReason = 'límite diario de Resend alcanzado; se continúa mañana';
+          break;
+        }
+        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+          stoppedReason = 'errores repetidos de Resend';
+          await notifyFailure(RESEND_KEY, 'enviar lote', { status: emailRes.status, err, enviados: sent });
+          break;
+        }
+        continue;
+      }
+
+      // Registrar el envío para que la rotación avance y no se repita.
+      const patchRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/waitlist?email=eq.${encodeURIComponent(email)}`,
+        {
+          method: 'PATCH',
+          headers: { ...supaHeaders, 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ weekly_jobs_sent_at: new Date().toISOString() })
+        }
+      );
+      if (!patchRes.ok) {
+        // El correo salió pero no quedó registrado: esa persona podría recibirlo
+        // otra vez en una corrida siguiente. Si se repite, detener la corrida.
+        failed++; consecutiveFailures++;
+        console.error('No se pudo registrar weekly_jobs_sent_at', email, patchRes.status);
+        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+          stoppedReason = 'no se pudo registrar el progreso en Supabase';
+          await notifyFailure(RESEND_KEY, 'registrar progreso', { status: patchRes.status, enviados: sent });
+          break;
+        }
+        continue;
+      }
+
+      sent++;
+      consecutiveFailures = 0;
+    }
+
+    console.log('Rotación diaria:', sent, 'enviados,', failed, 'fallidos,', jobs.length, 'empleos');
     return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ success: true, broadcast_id: created.id, jobs_shown: jobs.map(j => j.title) })
+      statusCode: 200, headers,
+      body: JSON.stringify({
+        success: true,
+        enviados: sent,
+        fallidos: failed,
+        destinatarios_en_lote: recipients.length,
+        empleos_mostrados: jobs.map(j => j.title),
+        detenido_por: stoppedReason
+      })
     };
   } catch (err) {
     console.error('weekly-jobs error', err);
-    await notifyFailure(RESEND_KEY_FULL, 'excepción', { message: err.message });
+    await notifyFailure(RESEND_KEY, 'excepción', { message: err.message });
     return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
   }
 };

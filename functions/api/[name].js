@@ -22,6 +22,7 @@ const handlers = {
   'service-submitted-email': () => import('../../netlify/functions/service-submitted-email.js'),
   'stripe-webhook': () => import('../../netlify/functions/stripe-webhook.js'),
   'sync-audience': () => import('../../netlify/functions/sync-audience.js'),
+  'unsubscribe-weekly': () => import('../../netlify/functions/unsubscribe-weekly.js'),
   'verify-access': () => import('../../netlify/functions/verify-access.js'),
   'weekly-jobs': () => import('../../netlify/functions/weekly-jobs.js'),
   'welcome-email': () => import('../../netlify/functions/welcome-email.js')
