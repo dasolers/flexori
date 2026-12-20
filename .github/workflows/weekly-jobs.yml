@@ -1,6 +1,9 @@
 name: Flexori correo de empleos (rotación)
 
 on:
+  schedule:
+    # Diario 14:00 UTC: envía el lote del día (~80 correos)
+    - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -20,7 +23,7 @@ jobs:
       - name: Invocar correo de empleos
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
         run: |
           case "$MODE" in
             status)  URL="https://flexori.work/api/weekly-jobs?status=true" ;;
