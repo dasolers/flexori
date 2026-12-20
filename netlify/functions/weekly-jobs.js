@@ -255,10 +255,19 @@ exports.handler = async function (event, context) {
   try {
     if (params.status === 'true') {
       const count = async (filter) => {
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/waitlist?select=email&${filter}&limit=5000`, { headers: supaHeaders });
-        const rows = await r.json();
-        if (!Array.isArray(rows)) throw new Error('Supabase: ' + JSON.stringify(rows).slice(0, 200));
-        return new Set(rows.map(x => (x.email || '').toLowerCase()).filter(Boolean)).size;
+        // PostgREST devuelve máximo 1.000 filas por petición: paginar.
+        const emails = new Set();
+        for (let offset = 0; ; offset += 1000) {
+          const r = await fetch(
+            `${SUPABASE_URL}/rest/v1/waitlist?select=email&${filter}&order=email.asc&limit=1000&offset=${offset}`,
+            { headers: supaHeaders }
+          );
+          const rows = await r.json();
+          if (!Array.isArray(rows)) throw new Error('Supabase: ' + JSON.stringify(rows).slice(0, 200));
+          rows.forEach(x => { const e = (x.email || '').toLowerCase(); if (e) emails.add(e); });
+          if (rows.length < 1000) break;
+        }
+        return emails.size;
       };
       const total = await count('email=not.is.null');
       const eligible = await count(eligibleFilter);
