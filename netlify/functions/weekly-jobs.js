@@ -329,75 +329,68 @@ exports.handler = async function (event, context) {
       };
     }
 
-    let sent = 0, failed = 0, consecutiveFailures = 0, stoppedReason = null;
+    // Envío en UN solo lote de Resend (hasta 100) y registro en UNA sola
+    // actualización de Supabase. Cloudflare Workers gratis permite 50
+    // subpeticiones por invocación: enviar y registrar correo a correo
+    // (2 por persona) agotaba el límite a mitad del lote de 80.
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const batchRecipients = recipients.filter(e => validEmail.test(e));
+    let sent = 0;
+    const failed = recipients.length - batchRecipients.length;
+    let stoppedReason = null;
 
-    for (const email of recipients) {
+    const payload = [];
+    for (const email of batchRecipients) {
       const token = await unsubscribeToken(email, UNSUB_SECRET);
       const unsubscribeUrl = `https://flexori.work/api/unsubscribe-weekly?email=${encodeURIComponent(email)}&token=${token}`;
       const emailContent = buildEmailHTML(jobs, 'es', unsubscribeUrl);
+      payload.push({
+        from: 'Flexori <hola@flexori.work>',
+        to: email,
+        subject: emailContent.subject,
+        html: emailContent.html,
+        headers: {
+          'List-Unsubscribe': `<${unsubscribeUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+        }
+      });
+    }
 
-      let emailRes;
-      try {
-        emailRes = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            from: 'Flexori <hola@flexori.work>',
-            to: email,
-            subject: emailContent.subject,
-            html: emailContent.html,
-            headers: {
-              'List-Unsubscribe': `<${unsubscribeUrl}>`,
-              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
-            }
-          })
-        });
-      } catch (e) {
-        failed++; consecutiveFailures++;
-        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) { stoppedReason = 'errores repetidos de red'; break; }
-        continue;
+    const emailRes = await fetch('https://api.resend.com/emails/batch', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!emailRes.ok) {
+      const err = await emailRes.json().catch(() => ({}));
+      const msg = (err.message || err.name || '').toLowerCase();
+      stoppedReason = (emailRes.status === 429 || msg.includes('quota') || msg.includes('rate') || msg.includes('limit'))
+        ? 'límite diario de Resend alcanzado; se continúa mañana'
+        : 'Resend rechazó el lote';
+      await notifyFailure(RESEND_KEY, 'enviar lote', { status: emailRes.status, err, enviados: 0 });
+      return {
+        statusCode: 500, headers,
+        body: JSON.stringify({ success: false, enviados: 0, fallidos: recipients.length, detenido_por: stoppedReason, error: err })
+      };
+    }
+    sent = batchRecipients.length;
+
+    // Registrar el envío de todo el lote para que la rotación avance.
+    const inList = batchRecipients.map(e => `"${e.replace(/"/g, '')}"`).join(',');
+    const patchRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/waitlist?email=in.(${encodeURIComponent(inList)})`,
+      {
+        method: 'PATCH',
+        headers: { ...supaHeaders, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ weekly_jobs_sent_at: new Date().toISOString() })
       }
-
-      if (!emailRes.ok) {
-        failed++; consecutiveFailures++;
-        const err = await emailRes.json().catch(() => ({}));
-        const msg = (err.message || err.name || '').toLowerCase();
-        if (emailRes.status === 429 || msg.includes('quota') || msg.includes('rate') || msg.includes('limit')) {
-          stoppedReason = 'límite diario de Resend alcanzado; se continúa mañana';
-          break;
-        }
-        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-          stoppedReason = 'errores repetidos de Resend';
-          await notifyFailure(RESEND_KEY, 'enviar lote', { status: emailRes.status, err, enviados: sent });
-          break;
-        }
-        continue;
-      }
-
-      // Registrar el envío para que la rotación avance y no se repita.
-      const patchRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/waitlist?email=eq.${encodeURIComponent(email)}`,
-        {
-          method: 'PATCH',
-          headers: { ...supaHeaders, 'Prefer': 'return=minimal' },
-          body: JSON.stringify({ weekly_jobs_sent_at: new Date().toISOString() })
-        }
-      );
-      if (!patchRes.ok) {
-        // El correo salió pero no quedó registrado: esa persona podría recibirlo
-        // otra vez en una corrida siguiente. Si se repite, detener la corrida.
-        failed++; consecutiveFailures++;
-        console.error('No se pudo registrar weekly_jobs_sent_at', email, patchRes.status);
-        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-          stoppedReason = 'no se pudo registrar el progreso en Supabase';
-          await notifyFailure(RESEND_KEY, 'registrar progreso', { status: patchRes.status, enviados: sent });
-          break;
-        }
-        continue;
-      }
-
-      sent++;
-      consecutiveFailures = 0;
+    );
+    if (!patchRes.ok) {
+      await notifyFailure(RESEND_KEY, 'registrar progreso', { status: patchRes.status, enviados: sent });
+      return {
+        statusCode: 500, headers,
+        body: JSON.stringify({ success: false, enviados: sent, fallidos: failed, detenido_por: 'no se pudo registrar el progreso en Supabase' })
+      };
     }
 
     console.log('Rotación diaria:', sent, 'enviados,', failed, 'fallidos,', jobs.length, 'empleos');
