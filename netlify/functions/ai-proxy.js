@@ -12,17 +12,17 @@ exports.handler = async function(event) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
 
-  let KEY = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
-
-  if (!KEY) {
-    return { statusCode: 503, headers, body: JSON.stringify({ error: 'AI no configurada aún' }) };
-  }
-
   const user = await S.verifyUser(event);
   if (!user) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Inicia sesión para usar la IA' }) };
   if (!S.rateLimit('ai:' + String(user.email).toLowerCase(), 20, 3600e3) ||
       !S.rateLimit('ai:ip:' + S.clientIp(event), 40, 3600e3)) {
     return { statusCode: 429, headers, body: JSON.stringify({ error: 'Límite de IA alcanzado. Intenta más tarde.' }) };
+  }
+
+  let KEY = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
+
+  if (!KEY) {
+    return { statusCode: 503, headers, body: JSON.stringify({ error: 'AI no configurada aún' }) };
   }
 
   try {
