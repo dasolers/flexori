@@ -40,7 +40,7 @@ exports.handler = async function (event, context) {
         title: j.title || '',
         company: typeof j.company === 'string' ? j.company : (j.company && j.company.name) || '',
         logo: '',
-        category: j.category || '',
+        category: (j.category && j.category.name) || j.category || '',
         tags: [],
         employmentType: F.normalizeEmployment(j.employment_types || j.type),
         eligibility: F.normalizeEligibility(j.location || '', {
