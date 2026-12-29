@@ -6,7 +6,7 @@ const F = require('../../jobs-normalize.js');
    se muestra solo un extracto corto y se enlaza a la oferta original. */
 exports.handler = async function (event, context) {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://flexori.work',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };

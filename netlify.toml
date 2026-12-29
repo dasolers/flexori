@@ -23,7 +23,7 @@
   included_files = []
 
 [build.environment]
-  SECRETS_SCAN_ENABLED = "false"
+  SECRETS_SCAN_ENABLED = "true"
 
 # ── SECURITY HEADERS ──
 [[headers]]

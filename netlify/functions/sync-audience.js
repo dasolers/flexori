@@ -1,9 +1,9 @@
 const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';
-const SUPABASE_KEY = ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9','eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtra2d0d3JpcHlheGdtbWRzcWhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODgyNDEsImV4cCI6MjA5NDU2NDI0MX0','XKDKt1jAR7kCLktP19olgTuhzT9s2PkknqBWwIAkiRU'].join('.');
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
 const AUDIENCE_ID = '6e26b2aa-f4b4-4214-8b62-201be98e1a25';
 
 exports.handler = async function(event, context) {
-  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://flexori.work' };
 
   try {
     const RESEND_KEY = process.env.RESEND_API_KEY_FULL;
@@ -27,10 +27,10 @@ exports.handler = async function(event, context) {
           'Authorization': `Bearer ${RESEND_KEY}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ email, unsubscribed: false })
+        body: JSON.stringify({ email, unsubscribed: true })
       });
       const data = await res.json();
-      results.push({ email, ok: !!data.id, data });
+      results.push({ ok: !!data.id });
     }
 
     const ok = results.filter(r => r.ok).length;

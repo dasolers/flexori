@@ -2,7 +2,7 @@ const F = require('../../jobs-normalize.js');
 
 exports.handler = async function(event, context) {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://flexori.work',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };
@@ -12,8 +12,9 @@ exports.handler = async function(event, context) {
   }
 
   try {
-    const APP_ID = 'c13f4e2a';
-    const APP_KEY = 'e7adff87e35fc03da08e06fcac691425';
+    const APP_ID = process.env.ADZUNA_APP_ID;
+    const APP_KEY = process.env.ADZUNA_APP_KEY;
+    if (!APP_ID || !APP_KEY) return { statusCode: 200, headers, body: JSON.stringify({ jobs: [] }) };
     const cats = ['customer services', 'sales', 'admin', 'marketing', 'accounting', 'hr', 'operations'];
 
     const results = await Promise.allSettled(cats.map(async cat => {

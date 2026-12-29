@@ -1,14 +1,25 @@
-const RESEND_KEY = process.env.RESEND_API_KEY;
+const S = require('./_shared.js');
 
 exports.handler = async function(event) {
   const headers = {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*'
+    'Access-Control-Allow-Origin': 'https://flexori.work'
   };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
   try {
-    const { name, email, title, category } = JSON.parse(event.body || '{}');
+    const parsed = JSON.parse(event.body || '{}');
+    const name = S.esc(String(parsed.name || '').slice(0, 80));
+    const email = S.validEmail(parsed.email);
+    const title = S.esc(String(parsed.title || '').slice(0, 160));
+    const category = String(parsed.category || '');
+    const user = await S.verifyUser(event);
+    if (!user || String(user.email).toLowerCase() !== email) {
+      return { statusCode: 401, headers, body: JSON.stringify({ error: 'Sesión requerida' }) };
+    }
+    if (!S.rateLimit('service-submitted:' + email, 5, 24 * 3600e3)) {
+      return { statusCode: 429, headers, body: JSON.stringify({ error: 'Demasiadas solicitudes' }) };
+    }
     if (!email) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing email' }) };
 
     const categoryNames = {
@@ -25,11 +36,11 @@ exports.handler = async function(event) {
       coaching: 'Coaching / Desarrollo personal', other: 'Otro'
     };
 
-    const catName = categoryNames[category] || category;
+    const catName = S.esc(categoryNames[category] || category);
 
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+      headers: { 'Authorization': `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: 'Flexori <hola@flexori.work>',
         to: email,

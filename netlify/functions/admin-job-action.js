@@ -1,3 +1,4 @@
+const S = require('./_shared.js');
 // Netlify Function — gestiona approve/reject de vacantes usando la secret key
 // La secret key vive SOLO en variables de entorno de Netlify, nunca en el código del repo
 
@@ -5,11 +6,12 @@ exports.handler = async function(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
   }
+  if (!S.rateLimit('admin:' + S.clientIp(event), 30, 15 * 60e3)) return { statusCode: 429, body: JSON.stringify({ error: 'Demasiados intentos. Espera unos minutos.' }) };
 
   try {
     const { id, status, adminPassword } = JSON.parse(event.body);
 
-    if (!process.env.ADMIN_PASSWORD || adminPassword !== process.env.ADMIN_PASSWORD) {
+    if (!S.adminOk(adminPassword)) {
       return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
     }
 

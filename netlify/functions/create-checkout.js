@@ -28,13 +28,15 @@ exports.handler = async function(event, context) {
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
 
   // Rate limit por IP
-  const ip = event.headers['x-forwarded-for'] || event.headers['client-ip'] || 'unknown';
+  const ip = event.headers['cf-connecting-ip'] || 'unknown';
   if (!checkRateLimit(ip)) {
     return { statusCode: 429, headers, body: JSON.stringify({ error: 'Too many requests. Please wait a moment.' }) };
   }
 
   try {
-    const { priceId, email, successUrl, cancelUrl } = JSON.parse(event.body);
+    const { priceId, email: rawEmail } = JSON.parse(event.body || '{}');
+    const email = rawEmail ? String(rawEmail).trim().toLowerCase() : '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Email inválido' }) };
     const SK = process.env.STRIPE_SECRET_KEY;
 
     if (!SK) return { statusCode: 500, headers, body: JSON.stringify({ error: 'Stripe not configured' }) };
@@ -52,8 +54,8 @@ exports.handler = async function(event, context) {
       'mode': 'subscription',
       'line_items[0][price]': priceId,
       'line_items[0][quantity]': '1',
-      'success_url': successUrl || 'https://flexori.work/dashboard.html?upgraded=true',
-      'cancel_url': cancelUrl || 'https://flexori.work/cv-optimizer.html',
+      'success_url': 'https://flexori.work/dashboard.html?upgraded=true',
+      'cancel_url': 'https://flexori.work/cv-optimizer.html',
       'allow_promotion_codes': 'true',
       'billing_address_collection': 'auto',
     });

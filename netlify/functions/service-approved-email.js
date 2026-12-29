@@ -1,16 +1,24 @@
-const RESEND_KEY = process.env.RESEND_API_KEY;
+const S = require('./_shared.js');
 
 exports.handler = async function(event) {
-  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://flexori.work' };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
   try {
-    const { name, email, title, category } = JSON.parse(event.body || '{}');
+    const parsed = JSON.parse(event.body || '{}');
+    const internal = !!process.env.CRON_SECRET &&
+      S.timingSafeEqual(event.headers['x-cron-secret'] || '', process.env.CRON_SECRET);
+    if (!internal && !S.adminOk(parsed.adminPassword)) {
+      return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
+    }
+    const name = S.esc(String(parsed.name || '').slice(0, 80));
+    const email = S.validEmail(parsed.email);
+    const title = S.esc(String(parsed.title || '').slice(0, 160));
     if (!email) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing email' }) };
 
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+      headers: { 'Authorization': `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: 'Flexori <hola@flexori.work>',
         to: email,

@@ -880,7 +880,7 @@ async function improveWithAI(){
     var category = document.getElementById('s-category').options[document.getElementById('s-category').selectedIndex].text || 'servicios profesionales';
     var res = await fetch('/api/ai-proxy', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('sb_access_token') || '')},
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 1000,
@@ -1046,7 +1046,7 @@ async function submitService(){
       if(!isEdit){
         fetch('/api/service-submitted-email', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('sb_access_token') || '')},
           body: JSON.stringify({ name, email, title, category })
         }).catch(function(){});
       }

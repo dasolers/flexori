@@ -1,3 +1,4 @@
+const S = require('./_shared.js');
 // Envío por lotes del correo de reactivación.
 // Corre a diario y envía a los primeros N usuarios que aún no lo han recibido.
 // Solo aplica a usuarios registrados ANTES de la fecha de corte (los "viejos").
@@ -189,7 +190,7 @@ exports.handler = async function(event) {
 
 function buildEmail(firstName) {
   const UTM = '?utm_source=reactivacion&utm_medium=email&utm_campaign=novedades_julio';
-  const greeting = firstName ? `Hola ${firstName} 👋` : 'Hola 👋';
+  const greeting = firstName ? `Hola ${S.esc(firstName)} 👋` : 'Hola 👋';
 
   const item = (emoji, title, text) => `
     <tr><td style="padding:0 0 22px;">

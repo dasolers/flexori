@@ -990,6 +990,12 @@ function getFallback(){
   return [];
 }
 
+
+// Escape + URL segura para datos externos (auditoría de seguridad 2026-12-29)
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function safeUrl(u){ try{ var x=new URL(String(u||'')); return x.protocol==='https:' ? x.href : '#'; }catch(e){ return '#'; } }
+function authHeaders(){ var tk=localStorage.getItem('sb_access_token'); return tk ? {'Content-Type':'application/json','Authorization':'Bearer '+tk} : {'Content-Type':'application/json'}; }
+
 function initials(c){return (c||'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
 
 function ago(ds){
@@ -1093,16 +1099,16 @@ function render(reset){
     el.onclick=()=>openModal(j);
     el.innerHTML=`
       <div class="card-top">
-        <div class="card-logo">${j.logo?`<img src="${j.logo}" alt="${j.company}" onerror="this.parentElement.textContent='${initials(j.company)}'">`:initials(j.company)}</div>
+        <div class="card-logo">${safeUrl(j.logo)!=='#'?`<img src="${esc(safeUrl(j.logo))}" alt="${esc(j.company)}" onerror="this.parentElement.textContent='${esc(initials(j.company))}'">`:esc(initials(j.company))}</div>
         ${isNew?'<span class="card-new">NEW</span>':''}
       </div>
-      <div><div class="card-title">${j.title}</div><div class="card-company">${j.company} · ${FlexoriJobs.eligibilityLabel(j,lang)}</div>${j.eligibility&&j.eligibility.kind==='unknown'?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>':''}</div>
+      <div><div class="card-title">${esc(j.title)}</div><div class="card-company">${esc(j.company)} · ${esc(FlexoriJobs.eligibilityLabel(j,lang))}</div>${j.eligibility&&j.eligibility.kind==='unknown'?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>':''}</div>
       <div class="card-tags">
-        ${j.salaryText ? (isPro ? `<span class="tag tag-g">${j.salaryText}</span>` : `<span class="tag tag-g" style="cursor:pointer" onclick="showSalaryLock()" title="Solo Pro">🔒 Ver salario</span>`) : ''}
-        <span class="tag tag-b">${FlexoriJobs.employmentLabel(j,lang)}</span><span class="tag tag-gray">${FlexoriJobs.workModeLabel(j,lang)}</span>
-        ${tags.map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}
+        ${j.salaryText ? (isPro ? `<span class="tag tag-g">${esc(j.salaryText)}</span>` : `<span class="tag tag-g" style="cursor:pointer" onclick="showSalaryLock()" title="Solo Pro">🔒 Ver salario</span>`) : ''}
+        <span class="tag tag-b">${esc(FlexoriJobs.employmentLabel(j,lang))}</span><span class="tag tag-gray">${esc(FlexoriJobs.workModeLabel(j,lang))}</span>
+        ${tags.map(tg=>`<span class="tag tag-gray">${esc(tg)}</span>`).join('')}
       </div>
-      <div class="card-footer"><span class="card-date">${ago(j.date)}</span><span class="card-cta" style="background:var(--green);color:#0D1321;border-radius:100px;padding:4px 12px;font-weight:700">Aplicar →</span></div>`;
+      <div class="card-footer"><span class="card-date">${esc(ago(j.date))}</span><span class="card-cta" style="background:var(--green);color:#0D1321;border-radius:100px;padding:4px 12px;font-weight:700">Aplicar →</span></div>`;
     grid.appendChild(el);
   });
   lb.style.display=displayedCount<filteredJobs.length?'inline-block':'none';
@@ -1121,19 +1127,19 @@ function debounce(){clearTimeout(st);st=setTimeout(filterJobs,350);}
 function openModal(j){
   const t=T[lang];
   const logo=document.getElementById('m-logo');
-  logo.innerHTML=j.logo?`<img src="${j.logo}" alt="${j.company}" onerror="this.parentElement.textContent='${initials(j.company)}'">`:initials(j.company);
+  logo.innerHTML=safeUrl(j.logo)!=='#'?`<img src="${esc(safeUrl(j.logo))}" alt="${esc(j.company)}" onerror="this.parentElement.textContent='${esc(initials(j.company))}'">`:esc(initials(j.company));
   document.getElementById('m-company').textContent=j.company;
   document.getElementById('m-location').textContent='📍 '+FlexoriJobs.eligibilityLabel(j,lang)+(j.source?' · '+j.source:'');
   document.getElementById('m-title').textContent=j.title;
-  document.getElementById('m-tags').innerHTML=`${j.salaryText?`<span class="tag tag-g">${j.salaryText}</span>`:''}<span class="tag tag-b">${FlexoriJobs.employmentLabel(j,lang)}</span><span class="tag tag-gray">${FlexoriJobs.workModeLabel(j,lang)}</span>${(j.tags||[]).slice(0,4).map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}`;
+  document.getElementById('m-tags').innerHTML=`${j.salaryText?`<span class="tag tag-g">${esc(j.salaryText)}</span>`:''}<span class="tag tag-b">${esc(FlexoriJobs.employmentLabel(j,lang))}</span><span class="tag tag-gray">${esc(FlexoriJobs.workModeLabel(j,lang))}</span>${(j.tags||[]).slice(0,4).map(tg=>`<span class="tag tag-gray">${esc(tg)}</span>`).join('')}`;
   document.getElementById('m-meta').innerHTML=`
-    <div class="modal-meta-card"><div class="modal-meta-label">Type</div><div class="modal-meta-value">${(String(j.type||'Full-time')).replace(/_/g,' ')}</div></div>
-    <div class="modal-meta-card"><div class="modal-meta-label">Location</div><div class="modal-meta-value">${FlexoriJobs.eligibilityLabel(j,lang)}</div></div>
+    <div class="modal-meta-card"><div class="modal-meta-label">Type</div><div class="modal-meta-value">${esc((String(j.type||'Full-time')).replace(/_/g,' '))}</div></div>
+    <div class="modal-meta-card"><div class="modal-meta-label">Location</div><div class="modal-meta-value">${esc(FlexoriJobs.eligibilityLabel(j,lang))}</div></div>
     ${j.salaryText?`<div class="modal-meta-card" style="border-color:rgba(29,158,117,0.3)"><div class="modal-meta-label">Salary</div><div class="modal-meta-value" style="color:#1D9E75">${j.salaryText}</div></div>`:''}
-    <div class="modal-meta-card"><div class="modal-meta-label">Posted</div><div class="modal-meta-value">${ago(j.date)}</div></div>`;
+    <div class="modal-meta-card"><div class="modal-meta-label">Posted</div><div class="modal-meta-value">${esc(ago(j.date))}</div></div>`;
   const clean=(j.description||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
   document.getElementById('m-desc').textContent=clean||'Visit the company website for the full job description.';
-  document.getElementById('m-apply').href=j.url;
+  document.getElementById('m-apply').href=safeUrl(j.url);
   document.getElementById('m-apply').textContent=t.mApply;
   document.getElementById('job-overlay').style.display='block';
   const modal=document.getElementById('job-modal');
@@ -1189,11 +1195,9 @@ async function init(){
     var token = localStorage.getItem('sb_access_token');
     var email = localStorage.getItem('sb_user_email');
     if (token && email) {
-      var subRes = await fetch('https://kkkgtwripyaxgmmdsqhg.supabase.co/rest/v1/subscribers?email=eq.' + encodeURIComponent(email) + '&select=plan,status', {
-        headers: { 'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtra2d0d3JpcHlheGdtbWRzcWhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODgyNDEsImV4cCI6MjA5NDU2NDI0MX0.XKDKt1jAR7kCLktP19olgTuhzT9s2PkknqBWwIAkiRU', 'Authorization': 'Bearer ' + token }
-      });
-      var subs = await subRes.json();
-      if (subs && subs.length > 0 && subs[0].status === 'active') isPro = true;
+      var subRes = await fetch('/api/my-account', { method:'POST', headers: authHeaders(), body: JSON.stringify({ action:'plan' }) });
+      var subData = await subRes.json();
+      if (subData && subData.status === 'active') isPro = true;
     }
   } catch(e) {}
   const skeleton=document.getElementById('skeleton');
@@ -1229,16 +1233,16 @@ async function init(){
     el.onclick=()=>openModal(j);
     el.innerHTML=`
       <div class="card-top">
-        <div class="card-logo">${j.logo?`<img src="${j.logo}" alt="${j.company}" onerror="this.parentElement.textContent='${initials(j.company)}'">`:initials(j.company)}</div>
+        <div class="card-logo">${safeUrl(j.logo)!=='#'?`<img src="${esc(safeUrl(j.logo))}" alt="${esc(j.company)}" onerror="this.parentElement.textContent='${esc(initials(j.company))}'">`:esc(initials(j.company))}</div>
         ${isNew?'<span class="card-new">NEW</span>':''}
       </div>
-      <div><div class="card-title">${j.title}</div><div class="card-company">${j.company} · ${FlexoriJobs.eligibilityLabel(j,lang)}</div>${j.eligibility&&j.eligibility.kind==='unknown'?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>':''}</div>
+      <div><div class="card-title">${esc(j.title)}</div><div class="card-company">${esc(j.company)} · ${esc(FlexoriJobs.eligibilityLabel(j,lang))}</div>${j.eligibility&&j.eligibility.kind==='unknown'?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>':''}</div>
       <div class="card-tags">
-        ${j.salaryText?`<span class="tag tag-g">${j.salaryText}</span>`:''}
-        <span class="tag tag-b">${FlexoriJobs.employmentLabel(j,lang)}</span><span class="tag tag-gray">${FlexoriJobs.workModeLabel(j,lang)}</span>
-        ${tags.map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}
+        ${j.salaryText?`<span class="tag tag-g">${esc(j.salaryText)}</span>`:''}
+        <span class="tag tag-b">${esc(FlexoriJobs.employmentLabel(j,lang))}</span><span class="tag tag-gray">${esc(FlexoriJobs.workModeLabel(j,lang))}</span>
+        ${tags.map(tg=>`<span class="tag tag-gray">${esc(tg)}</span>`).join('')}
       </div>
-      <div class="card-footer"><span class="card-date">${ago(j.date)}</span><span class="card-cta">Ver →</span></div>`;
+      <div class="card-footer"><span class="card-date">${esc(ago(j.date))}</span><span class="card-cta">Ver →</span></div>`;
     grid.appendChild(el);
   });
   if(loadBtn)loadBtn.style.display=displayedCount<filteredJobs.length?'inline-block':'none';

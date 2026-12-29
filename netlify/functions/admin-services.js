@@ -1,13 +1,15 @@
+const S = require('./_shared.js');
 // Netlify Function — lista y gestiona service_profiles con service key (bypassa RLS)
 exports.handler = async function(event) {
-  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://flexori.work' };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
+  if (!S.rateLimit('admin:' + S.clientIp(event), 30, 15 * 60e3)) return { statusCode: 429, headers, body: JSON.stringify({ error: 'Demasiados intentos. Espera unos minutos.' }) };
 
   try {
     const { action, id, status, adminPassword } = JSON.parse(event.body || '{}');
 
-    if (!process.env.ADMIN_PASSWORD || adminPassword !== process.env.ADMIN_PASSWORD) {
+    if (!S.adminOk(adminPassword)) {
       return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
     }
 
@@ -44,9 +46,9 @@ exports.handler = async function(event) {
       if (status === 'approved' && rows && rows[0]) {
         try {
           const base = process.env.URL || 'https://flexori.work';
-          await fetch(`${base}/.netlify/functions/service-approved-email`, {
+          await fetch(`${base}/api/service-approved-email`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-cron-secret': process.env.CRON_SECRET || '' },
             body: JSON.stringify({
               name: rows[0].name, email: rows[0].email,
               title: rows[0].title, category: rows[0].category
