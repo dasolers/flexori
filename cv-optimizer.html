@@ -487,6 +487,12 @@ footer{border-top:1px solid var(--border);padding:32px 48px;display:flex;
 </div>
 
 <script>
+
+// Escape + URL segura para datos externos (auditoría de seguridad 2026-12-29)
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function safeUrl(u){ try{ var x=new URL(String(u||'')); return x.protocol==='https:' ? x.href : '#'; }catch(e){ return '#'; } }
+function authHeaders(){ var tk=localStorage.getItem('sb_access_token'); return tk ? {'Content-Type':'application/json','Authorization':'Bearer '+tk} : {'Content-Type':'application/json'}; }
+
 // ── AUTH CHECK ──
 (function() {
   var token = localStorage.getItem('sb_access_token');
@@ -698,7 +704,7 @@ Respond ONLY in this exact JSON format (no markdown, no backticks):
 
     const response = await fetch('/api/ai-proxy', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify({
         model: 'claude-sonnet-4-20250514',
         max_tokens: 1500,
@@ -796,11 +802,11 @@ function showResults(analysis) {
   let html = '';
 
   analysis.sections?.forEach(section => {
-    const items = section.items?.map(item => `<li>${item}</li>`).join('') || '';
+    const items = section.items?.map(item => `<li>${esc(item)}</li>`).join('') || '';
     html += `
-      <div class="result-section ${section.type}">
-        <div class="section-label">${section.label}</div>
-        <div class="section-title">${section.title}</div>
+      <div class="result-section ${['positive','warning','critical','info'].includes(section.type) ? section.type : 'info'}">
+        <div class="section-label">${esc(section.label)}</div>
+        <div class="section-title">${esc(section.title)}</div>
         <div class="section-content"><ul>${items}</ul></div>
       </div>`;
   });
@@ -811,7 +817,7 @@ function showResults(analysis) {
       <div class="result-section info" style="background:rgba(29,158,117,0.05);border-color:rgba(29,158,117,0.3)">
         <div class="section-label" style="color:var(--green)">⚡ ACCIÓN PRIORITARIA</div>
         <div class="section-title">${analysisLang === 'es' ? 'Haz esto hoy' : 'Do this today'}</div>
-        <div class="section-content" style="color:#fff;font-size:15px;font-weight:500">${analysis.topAction}</div>
+        <div class="section-content" style="color:#fff;font-size:15px;font-weight:500">${esc(analysis.topAction)}</div>
       </div>`;
   }
 

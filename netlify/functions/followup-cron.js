@@ -1,10 +1,11 @@
+const S = require('./_shared.js');
 // Cron diario: envía email de seguimiento a usuarios registrados hace ~14 días
 // que aún no lo han recibido. Se programa en netlify.toml.
 exports.handler = async function(event) {
   const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';
   const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
   const RESEND_KEY = process.env.RESEND_API_KEY_FULL || process.env.RESEND_API_KEY;
-  const FN_BASE = 'https://flexori.work/.netlify/functions/followup-response';
+  const FN_BASE = 'https://flexori.work/api/followup-response';
 
   const headers = { 'Content-Type': 'application/json' };
 
@@ -33,7 +34,10 @@ exports.handler = async function(event) {
       if (!user.email) continue;
       const firstName = (user.name || '').split(' ')[0] || '';
       const e = encodeURIComponent(user.email);
-      const html = buildFollowupEmail(firstName, e, FN_BASE);
+      const sig = process.env.CRON_SECRET
+        ? await S.hmacHex(process.env.CRON_SECRET, 'followup:' + user.email.toLowerCase())
+        : '';
+      const html = buildFollowupEmail(S.esc(firstName), e, FN_BASE, sig);
 
       // Enviar email individual
       const emailRes = await fetch('https://api.resend.com/emails', {
@@ -42,7 +46,7 @@ exports.handler = async function(event) {
         body: JSON.stringify({
           from: 'Flexori <hola@flexori.work>',
           to: user.email,
-          subject: firstName ? `${firstName}, ¿cómo te ha ido con tu búsqueda? 👀` : '¿Cómo te ha ido con tu búsqueda? 👀',
+          subject: firstName ? `${String(firstName).replace(/[\r\n]/g, ' ')}, ¿cómo te ha ido con tu búsqueda? 👀` : '¿Cómo te ha ido con tu búsqueda? 👀',
           html: html
         })
       });
@@ -67,10 +71,10 @@ exports.handler = async function(event) {
   }
 };
 
-function buildFollowupEmail(firstName, encodedEmail, base) {
+function buildFollowupEmail(firstName, encodedEmail, base, sig) {
   const greeting = firstName ? `Hola ${firstName} 👋` : 'Hola 👋';
   const btn = (r, label, bg, color) =>
-    `<a href="${base}?email=${encodedEmail}&r=${r}" style="display:block;background:${bg};color:${color};text-decoration:none;padding:16px;border-radius:12px;font-weight:700;font-size:16px;text-align:center;margin-bottom:12px;">${label}</a>`;
+    `<a href="${base}?email=${encodedEmail}&r=${r}&s=${sig || ''}" style="display:block;background:${bg};color:${color};text-decoration:none;padding:16px;border-radius:12px;font-weight:700;font-size:16px;text-align:center;margin-bottom:12px;">${label}</a>`;
 
   return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0D1321;font-family:'DM Sans',Arial,sans-serif;">

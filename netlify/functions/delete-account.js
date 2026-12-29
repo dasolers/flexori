@@ -1,3 +1,4 @@
+const S = require('./_shared.js');
 // Netlify Function — Eliminación de cuenta y datos (derecho de supresión / GDPR-LGPD)
 // Borra al usuario de: waitlist, subscribers, employability_scores, referrals,
 // Storage (bucket cvs) y Resend (audience). Usa la service key SOLO desde env vars.
@@ -12,7 +13,7 @@ const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';
 const AUDIENCE_ID = '6e26b2aa-f4b4-4214-8b62-201be98e1a25';
 
 exports.handler = async function(event) {
-  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' };
+  const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://flexori.work', 'Access-Control-Allow-Headers': 'Content-Type' };
 
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers, body: '' };
@@ -20,6 +21,7 @@ exports.handler = async function(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
   }
+  if (!S.rateLimit('admin:' + S.clientIp(event), 30, 15 * 60e3)) return { statusCode: 429, body: JSON.stringify({ error: 'Demasiados intentos. Espera unos minutos.' }) };
 
   const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
   const RESEND_KEY = process.env.RESEND_API_KEY_FULL;
@@ -32,7 +34,7 @@ exports.handler = async function(event) {
     // ---- Determinar quién pide la baja y de quién ----
     if (body.adminPassword) {
       // Modo admin
-      if (body.adminPassword !== process.env.ADMIN_PASSWORD) {
+      if (!S.adminOk(body.adminPassword)) {
         return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
       }
       if (!body.email) {

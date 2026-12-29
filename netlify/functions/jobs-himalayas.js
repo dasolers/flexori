@@ -2,7 +2,7 @@ const F = require('../../jobs-normalize.js');
 
 exports.handler = async function (event, context) {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://flexori.work',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };

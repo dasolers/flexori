@@ -321,7 +321,7 @@ async function submitAmbassador() {
       // Enviar email de bienvenida automático
       fetch('/api/ambassador-welcome', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('sb_access_token') || '')},
         body: JSON.stringify({ name, email, ref_code: refCode })
       }).catch(function(){});
       // Mostrar success

@@ -1,9 +1,10 @@
+const S = require('./_shared.js');
 exports.handler = async function(event, context) {
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 200,
       headers: {
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': 'https://flexori.work',
         'Access-Control-Allow-Headers': 'Content-Type',
         'Access-Control-Allow-Methods': 'POST, OPTIONS'
       },
@@ -16,13 +17,14 @@ exports.handler = async function(event, context) {
   }
 
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://flexori.work',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };
 
   try {
-    const { email } = JSON.parse(event.body);
+    const parsed = JSON.parse(event.body || '{}');
+    const email = S.validEmail(parsed.email);
     const RESEND_API_KEY = process.env.RESEND_API_KEY;
     const RESEND_API_KEY_FULL = process.env.RESEND_API_KEY_FULL;
     const AUDIENCE_ID = '6e26b2aa-f4b4-4214-8b62-201be98e1a25';
@@ -30,9 +32,20 @@ exports.handler = async function(event, context) {
     if (!email) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Email requerido' }) };
     }
+    if (!S.rateLimit('welcome:ip:' + S.clientIp(event), 10, 3600e3) ||
+        !S.rateLimit('welcome:to:' + email, 3, 24 * 3600e3)) {
+      return { statusCode: 429, headers, body: JSON.stringify({ error: 'Demasiadas solicitudes' }) };
+    }
+    // Solo con sesión propia o si el email ya está en waitlist sin baja.
+    const user = await S.verifyUser(event);
+    const ownSession = !!user && String(user.email).toLowerCase() === email;
+    const active = await S.waitlistActive(email);
+    if (!ownSession && !active) {
+      return { statusCode: 403, headers, body: JSON.stringify({ error: 'Email no registrado' }) };
+    }
 
     // Agregar a audiencia Resend
-    if (RESEND_API_KEY_FULL) {
+    if (RESEND_API_KEY_FULL && active) {
       await fetch(`https://api.resend.com/audiences/${AUDIENCE_ID}/contacts`, {
         method: 'POST',
         headers: {

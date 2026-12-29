@@ -1,6 +1,10 @@
+const S = require('./_shared.js');
 // Captura la respuesta del email de seguimiento a 14 días.
-// Se llama vía enlace: /.netlify/functions/followup-response?email=X&r=hired|searching|not_useful
+// Se llama vía enlace firmado: /api/followup-response?email=X&r=hired|searching|not_useful&s=HMAC
 exports.handler = async function(event) {
+  if (!S.rateLimit('followup-response:' + S.clientIp(event), 30, 3600e3)) {
+    return { statusCode: 429, headers: { 'Content-Type': 'text/plain' }, body: 'Demasiadas solicitudes' };
+  }
   const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';
   const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
@@ -32,7 +36,11 @@ a{display:inline-block;background:#1D9E75;color:#0D1321;text-decoration:none;pad
 
   const htmlHeaders = { 'Content-Type': 'text/html; charset=utf-8' };
 
-  if (!email || !validResponses.includes(response)) {
+  const cleanEmail = S.validEmail(email);
+  const expected = process.env.CRON_SECRET && cleanEmail
+    ? await S.hmacHex(process.env.CRON_SECRET, 'followup:' + cleanEmail)
+    : '';
+  if (!cleanEmail || !validResponses.includes(response) || !S.timingSafeEqual(params.s || '', expected)) {
     return { statusCode: 400, headers: htmlHeaders, body: thankYouPage('Enlace no válido', '🤔') };
   }
 
@@ -46,7 +54,7 @@ a{display:inline-block;background:#1D9E75;color:#0D1321;text-decoration:none;pad
         'Content-Type': 'application/json',
         'Prefer': 'return=minimal'
       },
-      body: JSON.stringify({ email, response })
+      body: JSON.stringify({ email: cleanEmail, response })
     });
 
     // Mensaje personalizado según la respuesta

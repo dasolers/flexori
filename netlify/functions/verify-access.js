@@ -1,22 +1,27 @@
+const S = require('./_shared.js');
 exports.handler = async function(event, context) {
+  if (event.httpMethod !== 'POST' && event.httpMethod !== 'OPTIONS') {
+    return { statusCode: 405, body: JSON.stringify({ valid: false, plan: 'free' }) };
+  }
+  if (!S.rateLimit('verify-access:' + S.clientIp(event), 30, 3600e3)) {
+    return { statusCode: 429, body: JSON.stringify({ valid: false, plan: 'free', error: 'Demasiados intentos' }) };
+  }
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://flexori.work',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Content-Type': 'application/json'
   };
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
   const SUPABASE_URL = 'https://kkkgtwripyaxgmmdsqhg.supabase.co';
-  const SUPABASE_JWT = ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9','eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtra2d0d3JpcHlheGdtbWRzcWhnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODk4ODI0MSwiZXhwIjoyMDk0NTY0MjQxfQ','5MyM-1gMnXGDr55CVNE9ca-sTZS8WpVgKoYE1tvwSVM'].join('.');
+  const SUPABASE_JWT = process.env.SUPABASE_SERVICE_KEY;
 
   try {
     let token = null;
     if (event.httpMethod === 'POST') {
       try { token = JSON.parse(event.body || '{}').token; } catch(e) {}
-    } else {
-      token = event.queryStringParameters && event.queryStringParameters.token;
     }
 
     if (!token) return { statusCode: 200, headers, body: JSON.stringify({ valid: false, plan: 'free' }) };

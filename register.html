@@ -250,7 +250,7 @@ async function submitForm() {
         // Enviar email de bienvenida + agregar a Resend
         fetch('/api/welcome-email', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + data.access_token },
           body: JSON.stringify({ email: email })
         }).catch(function(){});
         setTimeout(function(){ window.location.href = '/dashboard.html'; }, 800);
@@ -279,11 +279,15 @@ async function submitForm() {
         }).catch(function(){});
         localStorage.removeItem('flexori_ref');
       }
-      fetch('/api/send-email', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({to: email, addToAudience: true, ref: localStorage.getItem('flexori_ref') || ''})
-      }).catch(() => {});
+      // Sin sesión aún (confirmación por email): la bienvenida sale cuando
+      // el email ya está en waitlist; el servidor lo verifica.
+      setTimeout(function(){
+        fetch('/api/welcome-email', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ email: email })
+        }).catch(() => {});
+      }, 1500);
     } else {
       if(data.access_token) {
         localStorage.setItem('sb_access_token', data.access_token);

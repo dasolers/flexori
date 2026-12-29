@@ -1,3 +1,4 @@
+const S = require('./_shared.js');
 exports.handler = async function(event, context) {
   const headers = {
     'Access-Control-Allow-Origin': 'https://flexori.work',
@@ -10,14 +11,27 @@ exports.handler = async function(event, context) {
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
 
   try {
-    const { name, email, ref_code } = JSON.parse(event.body);
+    const parsed = JSON.parse(event.body || '{}');
+    const name = String(parsed.name || '').slice(0, 80);
+    const email = S.validEmail(parsed.email);
+    const ref_code = String(parsed.ref_code || '');
+    const user = await S.verifyUser(event);
+    if (!user || String(user.email).toLowerCase() !== email) {
+      return { statusCode: 401, headers, body: JSON.stringify({ error: 'Sesión requerida' }) };
+    }
+    if (!/^[a-z0-9]{4,32}$/.test(ref_code)) {
+      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Código inválido' }) };
+    }
+    if (!S.rateLimit('ambassador-welcome:' + email, 3, 24 * 3600e3)) {
+      return { statusCode: 429, headers, body: JSON.stringify({ error: 'Demasiadas solicitudes' }) };
+    }
     const RESEND_KEY = process.env.RESEND_API_KEY;
     if (!RESEND_KEY || !email || !ref_code) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing fields' }) };
     }
 
-    const refUrl = `https://flexori.work/?ref=${ref_code}`;
-    const firstName = name ? name.split(' ')[0] : 'Embajador';
+    const refUrl = 'https://flexori.work/?ref=' + encodeURIComponent(ref_code);
+    const firstName = S.esc(name ? name.split(' ')[0] : 'Embajador');
 
     const html = `
 <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">

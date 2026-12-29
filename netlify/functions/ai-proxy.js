@@ -1,11 +1,12 @@
+const S = require('./_shared.js');
 // Proxy seguro de IA — usa Google Gemini (free tier)
 // Recibe requests en formato Anthropic-style y responde en el mismo formato,
 // así cv-optimizer.html y services.html no necesitan cambios.
 exports.handler = async function(event) {
   const headers = {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Origin': 'https://flexori.work',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'POST, OPTIONS'
   };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
@@ -13,23 +14,15 @@ exports.handler = async function(event) {
 
   let KEY = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
 
-  // Fallback: leer la key desde Supabase app_config (protegida por RLS, solo service key)
-  if (!KEY && process.env.SUPABASE_SERVICE_KEY) {
-    try {
-      const cfgRes = await fetch(
-        'https://kkkgtwripyaxgmmdsqhg.supabase.co/rest/v1/app_config?key=eq.gemini_api_key&select=value',
-        { headers: {
-            'apikey': process.env.SUPABASE_SERVICE_KEY,
-            'Authorization': 'Bearer ' + process.env.SUPABASE_SERVICE_KEY
-        } }
-      );
-      const rows = await cfgRes.json();
-      if (Array.isArray(rows) && rows[0]) KEY = rows[0].value;
-    } catch (e) {}
-  }
-
   if (!KEY) {
     return { statusCode: 503, headers, body: JSON.stringify({ error: 'AI no configurada aún' }) };
+  }
+
+  const user = await S.verifyUser(event);
+  if (!user) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Inicia sesión para usar la IA' }) };
+  if (!S.rateLimit('ai:' + String(user.email).toLowerCase(), 20, 3600e3) ||
+      !S.rateLimit('ai:ip:' + S.clientIp(event), 40, 3600e3)) {
+    return { statusCode: 429, headers, body: JSON.stringify({ error: 'Límite de IA alcanzado. Intenta más tarde.' }) };
   }
 
   try {
@@ -61,15 +54,15 @@ exports.handler = async function(event) {
 
     const payload = {
       contents: contents,
-      generationConfig: { maxOutputTokens: Math.min(body.max_tokens || 1500, 4000), thinkingConfig: { thinkingBudget: 0 } }
+      generationConfig: { maxOutputTokens: Math.min(body.max_tokens || 1500, 2000), thinkingConfig: { thinkingBudget: 0 } }
     };
     if (body.system) {
       payload.system_instruction = { parts: [{ text: body.system }] };
     }
 
     const res = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + KEY,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(payload) }
     );
 
     const data = await res.json();
