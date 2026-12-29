@@ -865,6 +865,16 @@ img,svg,video{max-width:100%}
         <option value="part_time" data-i="type_pt">Part Time</option>
         <option value="contract" data-i="type_con">Contract</option>
         <option value="freelance" data-i="type_fre">Freelance</option>
+        <option value="unknown">Jornada sin confirmar</option>
+      </select>
+      <select id="job-reg" class="jobs-select" onchange="filterJobs()">
+        <option value="">¿Desde dónde puedo aplicar?</option>
+        <option value="spain">Puedo aplicar desde España</option>
+        <option value="europe">Europa</option>
+        <option value="latam">LATAM</option>
+        <option value="usa">USA / Canada</option>
+        <option value="worldwide">Worldwide confirmado</option>
+        <option value="unknown">Ubicación sin confirmar</option>
       </select>
       <button class="jobs-clear-btn" onclick="clearFilters()" data-i="jobs_clear">Clear filters</button>
     </div>
@@ -873,7 +883,7 @@ img,svg,video{max-width:100%}
   <!-- JOBS COUNT -->
   <div class="jobs-meta">
     <span id="jobs-count" style="font-size:13px;color:var(--gray)">Loading jobs...</span>
-    <span style="font-size:12px;color:var(--gray);opacity:0.6" data-i="jobs_source">Source: Remotive + Jobicy + Arbeitnow · Updated daily</span>
+    <span style="font-size:12px;color:var(--gray);opacity:0.6" data-i="jobs_source">Source: Remotive + Jobicy + Arbeitnow + <a href="https://remotejobs.org" target="_blank" rel="noopener">RemoteJobs.org</a> · Etiquetamos solo lo que confirma la fuente; «sin confirmar» se verifica en la oferta original.</span>
   </div>
 
   <!-- SKELETON LOADER -->
@@ -1143,6 +1153,7 @@ img,svg,video{max-width:100%}
   <p class="foot-copy">© 2026 Flexori · <a href="/ambassadors.html" style="color:var(--green);text-decoration:none" data-i="foot_amb">Embajadores</a> · <a href="/post-job.html" style="color:var(--green);text-decoration:none" data-i="foot_job">Publica una Vacante</a> · <a href="/terms.html" style="color:var(--gray);text-decoration:none">Términos</a> · <a href="/privacy.html" style="color:var(--gray);text-decoration:none">Privacidad</a> · flexori.work</p>
 </footer>
 
+<script src="/jobs-normalize.js"></script>
 <script>
 const L={
 en:{nav_tag:"Remote Careers Platform",nav_feat:"Features",nav_cand:"For Candidates",nav_comp:"For Companies",nav_jobs:"Jobs",nav_learn:"Learn",nav_join:"Start Free",badge:"Live now — start free",h1:"Find out if you're ready to <span class='g'>work remotely</span> — and how to get there",hero_sub:"Get your free Remote Employability Score in 3 minutes, receive your improvement plan and apply to real remote jobs that accept LATAM talent.",cta_jobs:"Browse remote jobs →",cta_join:"Start Free — Get Job Alerts →",cta_feat:"See How It Works",cta_score:"Get my free Score",s1:"Features",s2:"Talent they accept",s3:"Remote",s4:"Active remote jobs",s_lang:"Languages",sc_title:"Employability Score",sc_badge:"Example",sc_sub:"Remote Employability Score",bar1:"Communication",bar2:"Remote Tools",bar3:"Reliability",bar4:"Portfolio",pass_name:"Remote Digital Passport",pass_sub:"Your professional profile in one link",tab_cand:"For Candidates",tab_comp:"For Companies",cand_lbl:"For Professionals",cand_h2:"Your career. <span style='color:var(--green)'>Your terms.</span>",cand_sub:"Stop sending blind applications. Flexori builds your remote credibility and connects you to the right opportunities worldwide.",cp1:"Crea tu Pasaporte Remoto Digital: tu perfil profesional en un solo enlace",cp2:"See your Remote Employability Score and know exactly what to improve",cp3:"Consulta los rangos salariales que publican las ofertas y negocia con datos",cp4:"Structured onboarding path if you're new to remote work",cand_cta:"Start Free — Get Job Alerts →",comp_lbl:"For Companies",comp_h2:"Hire remote talent <span style='color:var(--green)'>you can trust.</span>",comp_sub:"Los candidatos de Flexori tienen un Score de Empleabilidad Remota. Filtra por Score, habilidades y zona horaria.",cmp1:"Publica tu vacante y llega a profesionales remotos de Latinoamérica",cmp2:"Filter candidates by Remote Employability Score",cmp3:"Revisa el Pasaporte Remoto Digital de cada candidato, con su Score y habilidades",cmp4:"Access salary benchmarks for competitive, data-driven offers",comp_cta:"Post a Job — Free →",cm1l:"Candidates with a Score",cm2l:"Focus",cm3l:"Score dimensions",cm4l:"Post your job",feat_lbl:"What makes us different",feat_h2:"Lo que nos hace <span style='color:var(--green)'>diferentes.</span>",feat_sub:"Flexori no es otra bolsa de empleo: te dice si estás listo para trabajar remoto y te ayuda a estarlo.",d1t:"Remote Digital Passport",d1d:"Tu perfil profesional en un solo enlace, con tu Score y tus habilidades, listo para compartir con empleadores.",d2t:"Remote Employability Score",d2d:"Your personal remote-work credibility index — like a credit score, but for your career. Know exactly where you stand and what to improve.",d3t:"Remote Intelligence Center",d3d:"Datos de las vacantes activas: categorías, países que contratan y habilidades más pedidas, actualizados al cargar la página.",d4t:"Remote Onboarding Path",d4d:"A structured, step-by-step journey for professionals entering remote work for the first time. From zero to remote-ready.",how_lbl:"How it works",how_h2:"Up and running in <span style='color:var(--green)'>3 steps</span>",how_sub:"From signup to your first verified opportunity — we guide you at every step.",s1t:"Create your Remote Digital Passport",s1d:"Build your verified professional profile once. Add skills, experience, and certifications. Your passport syncs automatically.",s2t:"Get your Employability Score",s2d:"Flexori analyzes your profile across 8 dimensions. See exactly what employers see — and improve it.",s3t:"Find jobs or hire remote talent",s3d:"Browse verified remote jobs matched to your score. Companies find verified candidates. Both sides win.",jobs_lbl:"Remote Jobs",jobs_h2:"Find your next <span style='color:var(--green)'>remote opportunity.</span>",jobs_sub:"Real remote jobs updated daily from companies around the world. Filter by category and find the role that matches your profile.",jobs_search_ph:"Search jobs, companies, skills...",jobs_clear:"Clear filters",jobs_source:"Source: Remotive + WWR + Himalayas + The Muse + Arbeitnow + Jobicy · Updated daily",jobs_more:"Load more jobs →",jobs_error:"No jobs found matching your search. Try different filters.",jobs_count_txt:"remote jobs found",cat_all:"All Categories",cat_sw:"Software Dev",cat_des:"Design",cat_mkt:"Marketing",cat_sal:"Sales",cat_fin:"Finance",cat_dat:"Data / AI",cat_pro:"Product",cat_cus:"Customer Support",cat_wri:"Writing",cat_dev:"DevOps",type_all:"All Types",type_ft:"Full Time",type_pt:"Part Time",type_con:"Contract",type_fre:"Freelance",faq_h2:"Questions? <span style='color:var(--green)'>We've got answers.</span>",faq_sub:"Everything you need to know before joining.",faq1q:"Is Flexori free to use?",faq1a:"You can start for free, no card required: get your Employability Score, build your Digital Passport and browse remote jobs. Optional Pro and Plus plans unlock extra features like more CV analyses and job alerts.",faq2q:"What languages does Flexori support?",faq2a:"Flexori launches with full support for English, Spanish, French, and Portuguese. More languages will follow.",faq3q:"What is the Remote Employability Score?",faq3a:"Flexori's proprietary index measuring your readiness for remote work across 8 dimensions: communication, reliability, remote tools, portfolio, references, timezone flexibility, language skills, and remote history.",faq4q:"I'm new to remote work. Is Flexori for me?",faq4a:"Absolutely. The Remote Onboarding Path guides you step by step — from workspace setup to landing your first remote role.",faq5q:"Can my company post jobs on Flexori?",faq5a:"Yes. Post remote jobs, set a minimum Employability Score, filter by timezone, and review verified Digital Passports instead of traditional CVs.",faq6q:"When does Flexori launch?",faq6a:"We're building fast. Joining today guarantees early access before the public launch and founding-member status.",cta_lbl:"Join Flexori — Free",cta_h2:"Your remote career starts <span style='color:var(--green)'>here.</span>",cta_sub:"Join Flexori free — build your Remote Digital Passport, get your Employability Score, and access the global remote job market.",ph:"Enter your email address",wl_btn:"Start Free — Get Job Alerts →",wl_note:"100% free. No credit card. No catch.",wl_ok:"Welcome to Flexori! Check your inbox for a confirmation email.",pass_lbl:"Remote Digital Passport",pass_h2:"Your professional identity, <span style='color:var(--green)'>verified and portable.</span>",pass_sub:"Think of it as your global professional ID — one verified profile that works across every platform, every country, every employer.",pp1t:"One identity, everywhere",pp1d:"Create your passport once on Flexori — it se comparte con un solo enlace so you never rebuild your CV from scratch again.",pp2t:"Verified, not self-reported",pp2d:"Your Flexori Passport verifies skills, experience, and references through tu cuestionario y tu perfil. Employers trust it because it's earned.",pp3t:"Globally recognized",pp3d:"Companies in Latinoamérica can read your Passport in their language. Your Employability Score travels with it.",pp4t:"You control your data",pp4d:"You decide what's visible and to whom. Your professional identity — on your terms.",pass_cta:"Get Your Free Passport →",test_lbl:"We are just getting started",test_h2:"We are just getting started — and we want to <span style='color:var(--green)'>build this with you.</span>",founder_story:"I am Alejandro. I created Flexori because Latin American talent deserves to compete for remote jobs around the world with data and preparation, not just a CV sent blindly. Here you measure your readiness with the Score, improve it with a clear plan and apply to real jobs that accept talent from our region.",founder_role:"Founder of Flexori",founder_invite:"We do not have testimonials to show you yet, and we would rather tell you upfront. We are looking for our first founding members: use Flexori, tell us about your experience and, if it helps you, your story will be among the first to appear here, with your name and your permission.",founder_cta:"Join as a founding member",pc_verified:"Verified",pc_role:"Remote Product Specialist",pc_score_l:"Score",pc_skills:"Verified Skills",pc_exp:"Experience",pc_issued:"Issued by Flexori · May 2026",pc_platforms:"3 perfil compartible",foot_amb:"Ambassadors",foot_job:"Post a Job",foot_comp:"For Companies",tools_h2:"Three tools.<br><span style='color:var(--green)'>One destination.</span>",tools_sub:"Flexori is not a job board.",tool1_title:"Employability Score",tool1_desc:"Discover your real remote employability level across 8 dimensions.",tool1_cta:"Get My Free Score",sc1_free:"Free",sc1_dims:"dimensions",sc1_time:"to complete",sc1_pers:"personalized",tool2_title:"AI CV Optimizer",tool2_desc:"Upload your CV and our AI analyzes it in seconds.",tool2_cta:"Analyze My CV Now",cv_tag1:"AI Analysis",cv_tag2:"+English",cv_tag3:"ATS Ready",tool3_title:"Career Path",tool3_desc:"Your personalized 4-week plan based on your Score.",tool3_cta:"See My Free Path",cp3_badge:"Week 1 Free",cp3_weeks:"weeks",cp3_resources:"resources",cp3_ai:"AI-powered",pricing_lbl:"Plans",pricing_h2:"Choose your <span style='color:var(--green)'>remote career plan</span>",pricing_sub:"Start free. Scale when you're ready.",pricing_free_period:"Forever",pricing_popular:"MOST POPULAR",pricing_period:"per month · cancel anytime",pricing_pro_btn:"Start with Pro →",pricing_plus_btn:"Start with Plus →",pricing_free_btn:"Start free",tools_lbl:"Your Remote Career GPS",pricing_sub:"Start free. Scale when you're ready.",pricing_free_f1:"Employability Score",pricing_free_f2:"Live remote jobs",pricing_free_f3:"Career Path — Week 1",pricing_free_f4:"AI CV Optimizer",pricing_free_f5:"Weeks 2, 3 and 4",pricing_pro_f1:"Everything in Free",pricing_pro_f2:"AI CV Optimizer (5 CVs/mo)",pricing_pro_f3:"Full 4-week path",pricing_pro_f4:"Job alerts by email",pricing_pro_f5:"Unlimited CV Optimizer",pricing_plus_f1:"Everything in Pro",pricing_plus_f2:"Unlimited CV Optimizer",pricing_plus_f3:"Verified Remote Passport",pricing_plus_f4:"Priority support",pricing_plus_f5:"Early access to features",pricing_mo:"/mo",nav_talent:"Hire talent",nav_services:"Offer Services",comp_talent:"Browse available talent →",tal_lbl:"LATAM Talent",tal_h2:"Remote talent from LATAM, <span style='color:var(--green)'>ready to work.</span>",tal_sub:"Professionals reviewed by our team who offer their services. Hire directly or publish your profile for free.",tal_count:"professionals available now",tal_hire_t:"Need someone?",tal_hire_d:"Browse profiles by category, country and availability. Contacting is free.",tal_hire_btn:"Hire talent →",tal_offer_t:"Do you offer a service?",tal_offer_d:"Publish your freelance profile and get client messages in your inbox.",tal_offer_btn:"Offer my services for free →",tal_view:"View profile →",tal_verified:"✓ Verified"},
@@ -1561,7 +1572,7 @@ function normalizeLocation(loc) {
   if (loc.includes("australia")) return "Australia";
   if (loc.includes("asia")) return "Asia";
   if (loc.length > 2 && loc.length < 30) return loc.charAt(0).toUpperCase() + loc.slice(1,25);
-  return "Worldwide";
+  return "Sin confirmar";
 }
 
 function normalizeType(t, tags) {
@@ -1571,7 +1582,7 @@ function normalizeType(t, tags) {
   if (text.includes("freelance")) return "Freelance";
   if (text.includes("intern") || text.includes("practic")) return "Internship";
   if (text.includes("full") || text.includes("tiempo completo") || text.includes("permanent")) return "Full-time";
-  return "Full-time";
+  return "Jornada sin confirmar";
 }
 
 // ── JOBS ENGINE ──
@@ -1608,7 +1619,7 @@ async function fetchFromRemotive() {
     const res = await fetchWithTimeout('https://remotive.com/api/remote-jobs?limit=100', { headers: { 'Accept': 'application/json' } }, 5000);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    return (data.jobs || []).map(j => ({ id:'rem_'+j.id, title:j.title, company:j.company_name, logo:j.company_logo||'', category:j.category||'', tags:j.tags||[], type:j.job_type||'full_time', url:j.url, date:j.publication_date, salary:j.salary||'', location:j.candidate_required_location||'Worldwide', source:'Remotive' }));
+    return (data.jobs || []).map(j => ({ id:'rem_'+j.id, title:j.title, company:j.company_name, logo:j.company_logo||'', category:j.category||'', tags:j.tags||[], type:j.job_type||'', url:j.url, date:j.publication_date, salary:j.salary||'', location:j.candidate_required_location||'', source:'Remotive' }));
   } catch(e) { return []; }
 }
 
@@ -1617,7 +1628,7 @@ async function fetchFromJobicy() {
     const res = await fetchWithTimeout('https://jobicy.com/api/v2/remote-jobs?count=50', { headers: { 'Accept': 'application/json' } }, 5000);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    return (data.jobs || []).map(j => ({ id:'jcy_'+j.id, title:j.jobTitle, company:j.companyName, logo:j.companyLogo||'', category:j.jobIndustry||'', tags:[j.jobType,j.jobLevel].filter(Boolean), type:j.jobType||'full_time', url:j.url, date:j.pubDate, salary:'', location:j.jobGeo||'Worldwide', source:'Jobicy' }));
+    return (data.jobs || []).map(j => ({ id:'jcy_'+j.id, title:j.jobTitle, company:j.companyName, logo:j.companyLogo||'', category:j.jobIndustry||'', tags:[j.jobLevel].filter(Boolean), employmentType:FlexoriJobs.normalizeEmployment(j.jobType), url:j.url, date:j.pubDate, salary:FlexoriJobs.salaryObject(j.salaryMin,j.salaryMax,j.salaryCurrency,j.salaryPeriod,false), location:j.jobGeo||'', _eligibilityOpts:{worldwideConfirmed:(j.jobGeo||'').toLowerCase()==='anywhere'}, source:'Jobicy' }));
   } catch(e) { return []; }
 }
 
@@ -1627,7 +1638,7 @@ async function fetchFromJobicyNonTech() {
     const res = await fetch('https://jobicy.com/api/v2/remote-jobs?count=15&industry='+cat);
     if (!res.ok) return [];
     const data = await res.json();
-    return (data.jobs || []).map(j => ({ id:'jnt_'+j.id, title:j.jobTitle, company:j.companyName, logo:j.companyLogo||'', category:j.jobIndustry||cat, tags:[j.jobType,j.jobLevel].filter(Boolean), type:j.jobType||'full_time', url:j.url, date:j.pubDate||new Date().toISOString(), salary:'', location:j.jobGeo||'Worldwide', source:'Jobicy' }));
+    return (data.jobs || []).map(j => ({ id:'jnt_'+j.id, title:j.jobTitle, company:j.companyName, logo:j.companyLogo||'', category:j.jobIndustry||cat, tags:[j.jobLevel].filter(Boolean), employmentType:FlexoriJobs.normalizeEmployment(j.jobType), url:j.url, date:j.pubDate||new Date().toISOString(), salary:FlexoriJobs.salaryObject(j.salaryMin,j.salaryMax,j.salaryCurrency,j.salaryPeriod,false), location:j.jobGeo||'', _eligibilityOpts:{worldwideConfirmed:(j.jobGeo||'').toLowerCase()==='anywhere'}, source:'Jobicy' }));
   }));
   return results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
 }
@@ -1637,7 +1648,7 @@ async function fetchFromArbeitnow() {
     const res = await fetchWithTimeout('https://www.arbeitnow.com/api/job-board-api?remote=true', { headers: { 'Accept': 'application/json' } }, 5000);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    return (data.data || []).map(j => ({ id:'arb_'+j.slug, title:j.title, company:j.company_name, logo:'', category:j.tags?.[0]||'', tags:(j.tags||[]).slice(0,3), type:'full_time', url:j.url, date:new Date(j.created_at*1000).toISOString(), salary:'', location:j.location||'Remote', source:'Arbeitnow' }));
+    return (data.data || []).map(j => ({ id:'arb_'+j.slug, title:j.title, company:j.company_name, logo:'', category:j.tags?.[0]||'', tags:(j.tags||[]).slice(0,3), employmentType:FlexoriJobs.normalizeEmployment(j.job_types), url:j.url, date:new Date(j.created_at*1000).toISOString(), salary:'', location:j.location||'', workMode:j.remote?'remote':'unknown', source:'Arbeitnow' }));
   } catch(e) { return []; }
 }
 
@@ -1654,7 +1665,7 @@ async function fetchFromHimalayas_UNUSED() {
     const res = await fetchWithTimeout('https://himalayas.app/jobs/api?limit=100', { headers: { 'Accept': 'application/json' } }, 5000);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    return (data.jobs || []).map(j => ({ id:'hm_'+j.id, title:j.title, company:j.companyName||j.company||'', logo:j.companyLogo||'', category:j.categories?j.categories[0]:'', tags:(j.categories||[]).slice(0,4), type:'full_time', url:j.applicationLink||j.url||'https://himalayas.app', date:j.createdAt||new Date().toISOString(), salary:j.salary||'', location:j.locationRestrictions?j.locationRestrictions.join(', '):'Worldwide', source:'Himalayas' }));
+    return (data.jobs || []).map(j => ({ id:'hm_'+j.id, title:j.title, company:j.companyName||j.company||'', logo:j.companyLogo||'', category:j.categories?j.categories[0]:'', tags:(j.categories||[]).slice(0,4), employmentType:FlexoriJobs.normalizeEmployment(j.employmentType), url:j.applicationLink||j.url||'https://himalayas.app', date:j.createdAt||new Date().toISOString(), salary:FlexoriJobs.salaryObject(j.minSalary,j.maxSalary,j.currency,j.salaryPeriod,false), location:(j.locationRestrictions||[]).join(', '), _eligibilityOpts:{countries:j.locationRestrictions||[],worldwideConfirmed:Array.isArray(j.locationRestrictions)&&j.locationRestrictions.length===0}, source:'Himalayas' }));
   } catch(e) { return []; }
 }
 
@@ -1664,7 +1675,7 @@ async function fetchFromTheMuse() {
     const res = await fetchWithTimeout('https://www.themuse.com/api/public/jobs?page=1&descending=true', { headers: { 'Accept': 'application/json' } }, 5000);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    return (data.results || []).map(j => ({ id:'tm_'+j.id, title:j.name, company:j.company?j.company.name:'', logo:'', category:j.categories&&j.categories[0]?j.categories[0].name:'', tags:(j.categories||[]).map(c=>c.name).slice(0,4), type:'full_time', url:j.refs&&j.refs.landing_page||'https://www.themuse.com', date:j.publication_date||new Date().toISOString(), salary:'', location:j.locations&&j.locations[0]?j.locations[0].name:'Flexible/Remote', source:'The Muse' }));
+    return (data.results || []).map(j => ({ id:'tm_'+j.id, title:j.name, company:j.company?j.company.name:'', logo:'', category:j.categories&&j.categories[0]?j.categories[0].name:'', tags:(j.categories||[]).map(c=>c.name).slice(0,4), employmentType:'unknown', url:j.refs&&j.refs.landing_page||'https://www.themuse.com', date:j.publication_date||new Date().toISOString(), salary:'', location:(j.locations||[]).map(l=>l.name).join(', '), workMode:'unknown', source:'The Muse' }));
   } catch(e) { return []; }
 }
 
@@ -1692,7 +1703,8 @@ async function fetchFromWWR() {
       const company = parts.length > 1 ? parts[0].trim() : '';
       const jobTitle = parts.length > 1 ? parts.slice(1).join(':').trim() : title;
       const guid = item.querySelector('guid')?.textContent || link;
-      return { id:'wwr_'+btoa(guid).slice(0,12), title:jobTitle, company, logo:'', category:cat, tags:[cat], type:'full_time', url:link, date:new Date(pubDate).toISOString(), salary:'', location:'Worldwide', description:desc.replace(/<[^>]+>/g,'').slice(0,300), source:'WeWorkRemotely' };
+      const wtype=item.querySelector('type')?.textContent||''; const region=item.querySelector('region')?.textContent||''; const country=item.querySelector('country')?.textContent||'';
+      return { id:'wwr_'+btoa(guid).slice(0,12), title:jobTitle, company, logo:'', category:cat, tags:[cat], employmentType:FlexoriJobs.normalizeEmployment(wtype), url:link, date:new Date(pubDate).toISOString(), salary:'', location:country||region, _eligibilityOpts:{worldwideConfirmed:/anywhere/i.test(region)&&!country}, workMode:'remote', description:desc.replace(/<[^>]+>/g,'').slice(0,300), source:'WeWorkRemotely' };
     });
   }));
   return results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
@@ -1708,14 +1720,45 @@ async function fetchFromAdzuna(){
   } catch(e) { return []; }
 }
 
+async function fetchFromJobicyPartTime() {
+  const queries=['type=part-time&geo=europe&count=50','type=part-time&geo=anywhere&count=50','type=part-time&industry=admin-support&count=30','type=part-time&industry=supporting&count=30'];
+  const results=await Promise.allSettled(queries.map(async q=>{
+    const res=await fetchWithTimeout('https://jobicy.com/api/v2/remote-jobs?'+q,{},5000);
+    if(!res.ok)return [];
+    const data=await res.json();
+    return (data.jobs||[]).map(j=>({id:'jpt_'+j.id,title:j.jobTitle,company:j.companyName,logo:j.companyLogo||'',category:j.jobIndustry||'',tags:[j.jobLevel].filter(Boolean),employmentType:FlexoriJobs.normalizeEmployment(j.jobType),url:j.url,date:j.pubDate||new Date().toISOString(),salary:FlexoriJobs.salaryObject(j.salaryMin,j.salaryMax,j.salaryCurrency,j.salaryPeriod,false),location:j.jobGeo||'',_eligibilityOpts:{worldwideConfirmed:(j.jobGeo||'').toLowerCase()==='anywhere'},source:'Jobicy'}));
+  }));
+  return results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
+}
+async function fetchFromRemoteJobs() {
+  try {
+    const res = await fetchWithTimeout('/api/jobs-remotejobs', {}, 8000);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.jobs || [];
+  } catch(e) { return []; }
+}
+async function fetchFromGetOnBoard() {
+  try {
+    const res = await fetchWithTimeout('/api/jobs-getonboard', {}, 8000);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.jobs || [];
+  } catch(e) { return []; }
+}
+
 async function fetchJobs() {
-  const [r1,r2,r3,r4,r5,r6,r7,r8] = await Promise.allSettled([
+  const settled = await Promise.allSettled([
     fetchFromRemotive(), fetchFromJobicy(), fetchFromJobicyNonTech(),
     fetchFromArbeitnow(), fetchFromHimalayas(),
-    fetchFromTheMuse(), fetchFromWWR(), fetchFromAdzuna()
+    fetchFromTheMuse(), fetchFromWWR(), fetchFromAdzuna(),
+    fetchFromJobicyPartTime(), fetchFromRemoteJobs(), fetchFromGetOnBoard()
   ]);
   let combined = [];
-  [r1,r2,r3,r4,r5,r6,r7,r8].forEach(r => { if (r.status==='fulfilled') combined = combined.concat(r.value); });
+  settled.forEach(r => { if (r.status==='fulfilled') combined = combined.concat(r.value); });
+  combined = combined.map(j => FlexoriJobs.normalizeJob(j));
+  window.__flexoriCounters = FlexoriJobs.counters(combined);
+  console.log('Flexori counters', window.__flexoriCounters);
 
   const seen = new Set();
   const companyCounts = {};
@@ -1771,8 +1814,8 @@ function filterJobs() {
     const text = (job.title + ' ' + job.company + ' ' + (job.tags||[]).join(' ')).toLowerCase();
     const matchSearch = !search || text.includes(search);
     const matchCat = matchesCategory(job, category);
-    const matchType = !type || job.type?.toLowerCase().includes(type.replace('_',' '));
-    return matchSearch && matchCat && matchType;
+    const reg = document.getElementById('job-reg') ? document.getElementById('job-reg').value : '';
+    return matchSearch && matchCat && FlexoriJobs.matchEmployment(job, type) && FlexoriJobs.canApplyFrom(job, reg);
   });
 
   displayedCount = 0;
@@ -1826,12 +1869,12 @@ function renderJobs(reset) {
       </div>
       <div>
         <div class="job-title-real">${job.title}</div>
-        <div class="job-company-name">${job.company} · ${job.location || 'Remote'}</div>
-        ${(job.location || '').toLowerCase().includes('worldwide') ? '<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Verifica requisitos de ubicación antes de aplicar</div>' : ''}
+        <div class="job-company-name">${job.company} · ${FlexoriJobs.eligibilityLabel(job,'es')}</div>
+        ${job.eligibility && job.eligibility.kind==='unknown' ? '<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>' : ''}
       </div>
       <div class="job-tags-row">
-        ${job.salary ? (isProUser ? `<span class="job-tag job-tag-green">${job.salary}</span>` : `<span class="job-tag job-tag-green" style="cursor:pointer" onclick="document.getElementById('modal-overlay').style.display='flex'" title="Solo Pro">🔒 Ver salario</span>`) : ''}
-        <span class="job-tag job-tag-blue">${(job.type||'Full-time').replace(/_/g,' ')}</span>
+        ${job.salaryText ? (isProUser ? `<span class="job-tag job-tag-green">${job.salaryText}</span>` : `<span class="job-tag job-tag-green" style="cursor:pointer" onclick="document.getElementById('modal-overlay').style.display='flex'" title="Solo Pro">🔒 Ver salario</span>`) : ''}
+        <span class="job-tag job-tag-blue">${FlexoriJobs.employmentLabel(job,'es')}</span><span class="job-tag job-tag-gray">${FlexoriJobs.workModeLabel(job,'es')}</span>
         ${tags.map(t => `<span class="job-tag job-tag-gray">${t}</span>`).join('')}
       </div>
       <div class="job-footer">
@@ -1853,6 +1896,7 @@ function clearFilters() {
   document.getElementById('job-search').value = '';
   document.getElementById('job-category').value = '';
   document.getElementById('job-type').value = '';
+  const jr=document.getElementById('job-reg'); if(jr) jr.value='';
   filterJobs();
 }
 
@@ -1899,14 +1943,14 @@ function openJobModal(job) {
   }
 
   document.getElementById('modal-company').textContent = job.company;
-  document.getElementById('modal-location').textContent = (job.location || 'Remote Worldwide');
+  document.getElementById('modal-location').textContent = FlexoriJobs.eligibilityLabel(job,'es') + (job.source ? ' · ' + job.source : '');
   document.getElementById('modal-title').textContent = job.title;
 
   const tagsEl = document.getElementById('modal-tags');
   const tags = job.tags || [];
   tagsEl.innerHTML = `
-    ${job.salary ? `<span class="job-tag job-tag-green">${job.salary}</span>` : ''}
-    <span class="job-tag job-tag-blue">${(job.type||'Full-time').replace(/_/g,' ')}</span>
+    ${job.salaryText ? `<span class="job-tag job-tag-green">${job.salaryText}</span>` : ''}
+    <span class="job-tag job-tag-blue">${FlexoriJobs.employmentLabel(job,'es')}</span><span class="job-tag job-tag-gray">${FlexoriJobs.workModeLabel(job,'es')}</span>
     ${tags.slice(0,4).map(t => `<span class="job-tag job-tag-gray">${t}</span>`).join('')}
   `;
 
@@ -1914,16 +1958,16 @@ function openJobModal(job) {
   metaEl.innerHTML = `
     <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px">
       <div style="font-size:10px;color:#A8A69E;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Type</div>
-      <div style="font-size:14px;color:#fff;font-weight:500">${(job.type||'Full-time').replace(/_/g,' ')}</div>
+      <div style="font-size:14px;color:#fff;font-weight:500">${FlexoriJobs.employmentLabel(job,'es')} · ${FlexoriJobs.workModeLabel(job,'es')}</div>
     </div>
     <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px">
       <div style="font-size:10px;color:#A8A69E;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Location</div>
-      <div style="font-size:14px;color:#fff;font-weight:500">${job.location || 'Worldwide'}</div>
+      <div style="font-size:14px;color:#fff;font-weight:500">${FlexoriJobs.eligibilityLabel(job,'es')}</div>
     </div>
-    ${job.salary ? `
+    ${job.salaryText ? `
     <div style="background:rgba(29,158,117,0.06);border:1px solid rgba(29,158,117,0.15);border-radius:10px;padding:12px">
       <div style="font-size:10px;color:#A8A69E;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Salary</div>
-      <div style="font-size:14px;color:#1D9E75;font-weight:600">${job.salary}</div>
+      <div style="font-size:14px;color:#1D9E75;font-weight:600">${job.salaryText}</div>
     </div>` : ''}
     <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px">
       <div style="font-size:10px;color:#A8A69E;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Posted</div>
