@@ -15,6 +15,7 @@ const handlers = {
   'jobs-adzuna': () => import('../../netlify/functions/jobs-adzuna.js'),
   'jobs-getonboard': () => import('../../netlify/functions/jobs-getonboard.js'),
   'jobs-himalayas': () => import('../../netlify/functions/jobs-himalayas.js'),
+  'jobs-remotejobs': () => import('../../netlify/functions/jobs-remotejobs.js'),
   'reactivation-batch': () => import('../../netlify/functions/reactivation-batch.js'),
   'reactivation-email': () => import('../../netlify/functions/reactivation-email.js'),
   'send-email': () => import('../../netlify/functions/send-email.js'),

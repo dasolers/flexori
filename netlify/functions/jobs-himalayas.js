@@ -1,47 +1,52 @@
-exports.handler = async function(event, context) {
+const F = require('../../jobs-normalize.js');
+
+exports.handler = async function (event, context) {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'
   };
-
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers, body: '' };
-  }
+  if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
   try {
-    const response = await fetch('https://himalayas.app/jobs/api?limit=100', {
-      headers: { 'Accept': 'application/json' }
+    // Carga general + páginas siguientes: Himalayas devuelve 20 por llamada;
+    // offset permite ver más allá de la primera página (donde casi todo es full-time).
+    const pages = [0, 20, 40, 60, 80];
+    const results = await Promise.allSettled(pages.map(async (offset) => {
+      const r = await fetch('https://himalayas.app/jobs/api?limit=20&offset=' + offset, {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!r.ok) return [];
+      const d = await r.json();
+      return d.jobs || [];
+    }));
+    const raw = results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
+
+    const jobs = raw.map(j => {
+      const restrictions = Array.isArray(j.locationRestrictions) ? j.locationRestrictions : null;
+      return F.normalizeJob({
+        id: 'hm_' + (j.guid || j.applicationLink || j.title),
+        title: j.title,
+        company: j.companyName || j.company || '',
+        logo: j.companyLogo || '',
+        category: j.categories ? j.categories[0] : '',
+        tags: (j.categories || []).slice(0, 4),
+        employmentType: F.normalizeEmployment(j.employmentType),
+        eligibility: F.normalizeEligibility(
+          restrictions && restrictions.length ? restrictions.join(', ') : '',
+          { countries: restrictions || [], worldwideConfirmed: Array.isArray(restrictions) && restrictions.length === 0 }
+        ),
+        workMode: 'remote',
+        salary: F.salaryObject(j.minSalary, j.maxSalary, j.currency, j.salaryPeriod, false),
+        date: j.pubDate || new Date().toISOString(),
+        url: j.applicationLink || j.url || '',
+        description: j.description ? j.description.replace(/<[^>]+>/g, '').slice(0, 300) : (j.excerpt || ''),
+        source: 'Himalayas'
+      });
     });
 
-    if (!response.ok) throw new Error('Himalayas API error: ' + response.status);
-    const data = await response.json();
-
-    const jobs = (data.jobs || []).map(j => ({
-      id: 'hm_' + j.id,
-      title: j.title,
-      company: j.companyName || j.company || '',
-      logo: j.companyLogo || '',
-      category: j.categories ? j.categories[0] : '',
-      type: 'Full-time',
-      location: 'Worldwide',
-      salary: '',
-      date: j.createdAt || new Date().toISOString(),
-      url: j.applicationLink || j.url || '',
-      description: j.description ? j.description.replace(/<[^>]+>/g, '').slice(0, 300) : '',
-      source: 'Himalayas'
-    }));
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ jobs })
-    };
+    return { statusCode: 200, headers, body: JSON.stringify({ jobs, counters: F.counters(jobs) }) };
   } catch (err) {
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ jobs: [], error: err.message })
-    };
+    return { statusCode: 200, headers, body: JSON.stringify({ jobs: [], error: err.message }) };
   }
 };

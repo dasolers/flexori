@@ -346,6 +346,7 @@ footer{border-top:1px solid rgba(255,255,255,0.07);padding:32px 48px;
       <button class="search-btn" onclick="filterJobs()" id="search-btn-txt">Search</button>
     </div>
 
+    <p style="font-size:12px;color:#A8A69E;margin:0 0 10px" id="honest-note">Etiquetamos solo lo que confirma la fuente. Si dice «sin confirmar», verifícalo en la oferta original.</p>
     <!-- FILTERS -->
     <div class="filters">
       <!-- CATEGORÍA -->
@@ -371,20 +372,30 @@ footer{border-top:1px solid rgba(255,255,255,0.07);padding:32px 48px;
       <!-- TIPO -->
       <select id="f-type" class="f-select" onchange="filterJobs()">
         <option value="" id="type-all">All Types</option>
-        <option value="full" id="type-ft">Full Time</option>
-        <option value="part" id="type-pt">Part Time</option>
-        <option value="contract" id="type-ct">Contract</option>
-        <option value="freelance" id="type-fl">Freelance</option>
+        <option value="part_time" id="type-pt">Part Time</option>
+        <option value="full_time" id="type-ft">Full Time</option>
+        <option value="contract" id="type-ct">Contract / Freelance</option>
+        <option value="temporary" id="type-tmp">Temporary / Internship</option>
+        <option value="unknown" id="type-unk">Jornada sin confirmar</option>
       </select>
 
       <!-- REGIÓN -->
       <select id="f-reg" class="f-select" onchange="filterJobs()">
-        <option value="" id="reg-all">All Regions</option>
-        <option value="worldwide" id="reg-ww">Worldwide</option>
+        <option value="" id="reg-all">¿Desde dónde puedo aplicar?</option>
+        <option value="spain" id="reg-es">Puedo aplicar desde España</option>
+        <option value="europe" id="reg-eu">Europa</option>
         <option value="latam" id="reg-la">LATAM</option>
-        <option value="europe" id="reg-eu">Europe</option>
         <option value="usa" id="reg-us">USA / Canada</option>
-        <option value="asia" id="reg-as">Asia Pacific</option>
+        <option value="worldwide" id="reg-ww">Worldwide confirmado</option>
+        <option value="unknown" id="reg-unk">Ubicación sin confirmar</option>
+      </select>
+
+      <select id="f-mode" class="f-select" onchange="filterJobs()">
+        <option value="" id="mode-all">Modalidad</option>
+        <option value="remote" id="mode-rem">Remoto</option>
+        <option value="hybrid" id="mode-hyb">Híbrido</option>
+        <option value="onsite" id="mode-ons">Presencial</option>
+        <option value="unknown" id="mode-unk">Modalidad sin confirmar</option>
       </select>
 
       <!-- IDIOMA — NUEVO -->
@@ -415,7 +426,7 @@ footer{border-top:1px solid rgba(255,255,255,0.07);padding:32px 48px;
   <div class="main">
     <div class="meta-row">
       <span class="meta-count" id="jobs-count">Loading jobs...</span>
-      <span class="meta-live"><span class="live-dot"></span><span id="source-txt">Live · Remotive + Jobicy + Arbeitnow</span></span>
+      <span class="meta-live"><span class="live-dot"></span><span id="source-txt">Live · Remotive + Jobicy + Arbeitnow + RemoteJobs.org</span></span>
     </div>
 
     <div id="skeleton" class="jobs-grid">
@@ -477,7 +488,7 @@ footer{border-top:1px solid rgba(255,255,255,0.07);padding:32px 48px;
       <div class="modal-alert-sub" id="m-alert-sub">Join Flexori free and receive personalized remote job alerts.</div>
       <a href="/index.html#waitlist" onclick="closeJobModal()" class="modal-register" id="m-register">Start Free — Get Job Alerts →</a>
     </div>
-    <p class="modal-source">Source: Remotive · Himalayas · The Muse · WeWorkRemotely · Arbeitnow · Jobicy · Flexori aggregates remote jobs from trusted sources</p>
+    <p class="modal-source">Source: Remotive · Himalayas · The Muse · WeWorkRemotely · Arbeitnow · Jobicy · GetOnBoard · <a href="https://remotejobs.org" target="_blank" rel="noopener">RemoteJobs.org</a> · Flexori aggregates remote jobs from trusted sources</p>
   </div>
 </div>
 
@@ -546,6 +557,7 @@ footer{border-top:1px solid rgba(255,255,255,0.07);padding:32px 48px;
   </div>
 </div>
 
+<script src="/jobs-normalize.js"></script>
 <script>
 // ── TRANSLATIONS ──
 const T = {
@@ -821,13 +833,17 @@ function fetchWithTimeout(url, options = {}, ms = 5000) {
 }
 
 async function fetchAll(){
-  const [r1,r2,r3,r4,r5,r6,r7,r8,r9]=await Promise.allSettled([
+  const results=await Promise.allSettled([
     fetchRemotive(),fetchJobicy(),fetchArbeitnow(),
     fetchHimalayas(),fetchTheMuse(),
-    fetchWWR(),fetchJobicyNonTech(),fetchAdzuna(),fetchGetOnBoard()
+    fetchWWR(),fetchJobicyNonTech(),fetchAdzuna(),fetchGetOnBoard(),
+    fetchJobicyPartTime(),fetchRemoteJobs()
   ]);
   let jobs=[];
-  [r1,r2,r3,r4,r5,r6,r7,r8,r9].forEach(r=>{if(r.status==='fulfilled')jobs=jobs.concat(r.value);});
+  results.forEach(r=>{if(r.status==='fulfilled')jobs=jobs.concat(r.value);});
+  jobs=jobs.map(j=>FlexoriJobs.normalizeJob(j));
+  window.__flexoriCounters=FlexoriJobs.counters(jobs);
+  console.log('Flexori counters',window.__flexoriCounters);
   const seen=new Set();
   const companyCounts={};
   jobs=jobs.filter(j=>{
@@ -847,21 +863,21 @@ async function fetchRemotive(){
   const r=await fetchWithTimeout('https://remotive.com/api/remote-jobs?limit=150',{headers:{Accept:'application/json'}}, 5000);
   if(!r.ok)throw new Error();
   const d=await r.json();
-  return (d.jobs||[]).map(j=>({id:'rm'+j.id,title:j.title,company:j.company_name,logo:j.company_logo||'',category:j.category||'',tags:j.tags||[],type:j.job_type||'full_time',url:j.url,date:j.publication_date,salary:j.salary||'',location:j.candidate_required_location||'Worldwide',description:j.description||'',source:'Remotive'}));
+  return (d.jobs||[]).map(j=>({id:'rm'+j.id,title:j.title,company:j.company_name,logo:j.company_logo||'',category:j.category||'',tags:j.tags||[],type:j.job_type||'',url:j.url,date:j.publication_date,salary:j.salary||'',location:j.candidate_required_location||'',description:j.description||'',source:'Remotive'}));
 }
 
 async function fetchJobicy(){
   const r=await fetchWithTimeout('https://jobicy.com/api/v2/remote-jobs?count=100', 5000);
   if(!r.ok)throw new Error();
   const d=await r.json();
-  return (d.jobs||[]).map(j=>({id:'jc'+j.id,title:j.jobTitle,company:j.companyName,logo:j.companyLogo||'',category:j.jobIndustry||'',tags:[j.jobType,j.jobLevel].filter(Boolean),type:j.jobType||'full_time',url:j.url,date:j.pubDate||new Date().toISOString(),salary:'',location:j.jobGeo||'Worldwide',description:j.jobExcerpt||'',source:'Jobicy'}));
+  return (d.jobs||[]).map(j=>({id:'jc'+j.id,title:j.jobTitle,company:j.companyName,logo:j.companyLogo||'',category:j.jobIndustry||'',tags:[j.jobLevel].filter(Boolean),employmentType:FlexoriJobs.normalizeEmployment(j.jobType),url:j.url,date:j.pubDate||new Date().toISOString(),salary:FlexoriJobs.salaryObject(j.salaryMin,j.salaryMax,j.salaryCurrency,j.salaryPeriod,false),location:j.jobGeo||'',_eligibilityOpts:{worldwideConfirmed:(j.jobGeo||'').toLowerCase()==='anywhere'},description:j.jobExcerpt||'',source:'Jobicy'}));
 }
 
 async function fetchArbeitnow(){
   const r=await fetchWithTimeout('https://www.arbeitnow.com/api/job-board-api?remote=true', 5000);
   if(!r.ok)throw new Error();
   const d=await r.json();
-  return (d.data||[]).map(j=>({id:'an'+j.slug,title:j.title,company:j.company_name,logo:j.company_logo||'',category:'',tags:(j.tags||[]).slice(0,4),type:'full_time',url:j.url,date:j.created_at||new Date().toISOString(),salary:'',location:j.location||'Remote',description:j.description||'',source:'Arbeitnow'}));
+  return (d.data||[]).map(j=>({id:'an'+j.slug,title:j.title,company:j.company_name,logo:j.company_logo||'',category:'',tags:(j.tags||[]).slice(0,4),employmentType:FlexoriJobs.normalizeEmployment(j.job_types),url:j.url,date:j.created_at?new Date(j.created_at*1000).toISOString():new Date().toISOString(),salary:'',location:j.location||'',workMode:j.remote?'remote':'unknown',description:j.description||'',source:'Arbeitnow'}));
 }
 
 async function fetchHimalayas(){
@@ -878,7 +894,7 @@ async function fetchTheMuse(){
   const r=await fetchWithTimeout('https://www.themuse.com/api/public/jobs?page=1&descending=true',{headers:{Accept:'application/json'}}, 5000);
   if(!r.ok)throw new Error();
   const d=await r.json();
-  return (d.results||[]).map(j=>({id:'tm'+j.id,title:j.name,company:j.company?j.company.name:'',logo:'',category:j.categories&&j.categories[0]?j.categories[0].name:'',tags:(j.categories||[]).map(c=>c.name).slice(0,4),type:'full_time',url:j.refs&&j.refs.landing_page||'https://www.themuse.com',date:j.publication_date||new Date().toISOString(),salary:'',location:j.locations&&j.locations[0]?j.locations[0].name:'Flexible/Remote',description:j.contents||'',source:'The Muse'}));
+  return (d.results||[]).map(j=>({id:'tm'+j.id,title:j.name,company:j.company?j.company.name:'',logo:'',category:j.categories&&j.categories[0]?j.categories[0].name:'',tags:(j.categories||[]).map(c=>c.name).slice(0,4),employmentType:'unknown',url:j.refs&&j.refs.landing_page||'https://www.themuse.com',date:j.publication_date||new Date().toISOString(),salary:'',location:(j.locations||[]).map(l=>l.name).join(', '),workMode:'unknown',description:j.contents||'',source:'The Muse'}));
 }
 
 async function fetchWWR(){
@@ -907,7 +923,12 @@ async function fetchWWR(){
       const company=parts.length>1?parts[0].trim():'';
       const jobTitle=parts.length>1?parts.slice(1).join(':').trim():title;
       const guid=item.querySelector('guid')?.textContent||link;
-      return {id:'wwr'+btoa(guid).slice(0,12),title:jobTitle,company,logo:'',category:cat,tags:[cat],type:'full_time',url:link,date:new Date(pubDate).toISOString(),salary:'',location:'Worldwide',description:desc.replace(/<[^>]+>/g,'').slice(0,300),source:'WeWorkRemotely'};
+      const wtype=item.querySelector('type')?.textContent||'';
+      const region=item.querySelector('region')?.textContent||'';
+      const country=item.querySelector('country')?.textContent||'';
+      const locText=country||region;
+      const wwConfirmed=/anywhere/i.test(region)&&!country;
+      return {id:'wwr'+btoa(guid).slice(0,12),title:jobTitle,company,logo:'',category:cat,tags:[cat],employmentType:FlexoriJobs.normalizeEmployment(wtype),url:link,date:new Date(pubDate).toISOString(),salary:'',location:locText,_eligibilityOpts:{worldwideConfirmed:wwConfirmed},workMode:'remote',description:desc.replace(/<[^>]+>/g,'').slice(0,300),source:'WeWorkRemotely'};
     });
   }));
   return results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
@@ -920,7 +941,7 @@ async function fetchJobicyNonTech(){
     const r=await fetchWithTimeout('https://jobicy.com/api/v2/remote-jobs?count=20&industry='+cat, 5000);
     if(!r.ok)return [];
     const d=await r.json();
-    return (d.jobs||[]).map(j=>({id:'jcnt'+j.id,title:j.jobTitle,company:j.companyName,logo:j.companyLogo||'',category:j.jobIndustry||cat,tags:[j.jobType,j.jobLevel].filter(Boolean),type:j.jobType||'full_time',url:j.url,date:j.pubDate||new Date().toISOString(),salary:'',location:j.jobGeo||'Worldwide',description:j.jobExcerpt||'',source:'Jobicy'}));
+    return (d.jobs||[]).map(j=>({id:'jcnt'+j.id,title:j.jobTitle,company:j.companyName,logo:j.companyLogo||'',category:j.jobIndustry||cat,tags:[j.jobLevel].filter(Boolean),employmentType:FlexoriJobs.normalizeEmployment(j.jobType),url:j.url,date:j.pubDate||new Date().toISOString(),salary:FlexoriJobs.salaryObject(j.salaryMin,j.salaryMax,j.salaryCurrency,j.salaryPeriod,false),location:j.jobGeo||'',_eligibilityOpts:{worldwideConfirmed:(j.jobGeo||'').toLowerCase()==='anywhere'},description:j.jobExcerpt||'',source:'Jobicy'}));
   }));
   return results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
 }
@@ -942,6 +963,26 @@ async function fetchAdzuna(){
     const d = await r.json();
     return d.jobs || [];
   } catch(e){ return []; }
+}
+
+async function fetchJobicyPartTime(){
+  const queries=['type=part-time&geo=europe&count=50','type=part-time&geo=anywhere&count=50','type=part-time&industry=admin-support&count=30','type=part-time&industry=supporting&count=30'];
+  const results=await Promise.allSettled(queries.map(async q=>{
+    const r=await fetchWithTimeout('https://jobicy.com/api/v2/remote-jobs?'+q,5000);
+    if(!r.ok)return [];
+    const d=await r.json();
+    return (d.jobs||[]).map(j=>({id:'jcpt'+j.id,title:j.jobTitle,company:j.companyName,logo:j.companyLogo||'',category:j.jobIndustry||'',tags:[j.jobLevel].filter(Boolean),employmentType:FlexoriJobs.normalizeEmployment(j.jobType),url:j.url,date:j.pubDate||new Date().toISOString(),salary:FlexoriJobs.salaryObject(j.salaryMin,j.salaryMax,j.salaryCurrency,j.salaryPeriod,false),location:j.jobGeo||'',_eligibilityOpts:{worldwideConfirmed:(j.jobGeo||'').toLowerCase()==='anywhere'},description:j.jobExcerpt||'',source:'Jobicy'}));
+  }));
+  return results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
+}
+
+async function fetchRemoteJobs(){
+  try{
+    const r=await fetchWithTimeout('/api/jobs-remotejobs',{},8000);
+    if(!r.ok)return [];
+    const d=await r.json();
+    return d.jobs||[];
+  }catch(e){return [];}
 }
 
 function getFallback(){
@@ -968,16 +1009,9 @@ function matchCat(j,c){
   return kws.some(k=>txt.includes(k));
 }
 
-function matchReg(j,r){
-  if(!r)return true;
-  const kws=REG[r]||[];
-  return kws.some(k=>(j.location||'').toLowerCase().includes(k));
-}
+function matchReg(j,r){return FlexoriJobs.canApplyFrom(j,r);}
 
-function matchType(j,t){
-  if(!t)return true;
-  return (j.type||'').toLowerCase().replace(/_/g,' ').includes(t.replace(/_/g,' '));
-}
+function matchType(j,t){return FlexoriJobs.matchEmployment(j,t);}
 
 function matchLang(j,l){
   if(!l)return true;
@@ -1006,22 +1040,23 @@ function filterJobs(){
   const tp=document.getElementById('f-type').value;
   const r=document.getElementById('f-reg').value;
   const lg=document.getElementById('f-lang').value;
+  const md=document.getElementById('f-mode')?document.getElementById('f-mode').value:'';
   const salMin = parseInt(document.getElementById('f-salary-min').value) || 0;
   filteredJobs=allJobs.filter(j=>{
     const txt=(j.title+' '+j.company+' '+(j.tags||[]).join(' ')).toLowerCase();
     // Filtro de salario minimo
     let salOk = true;
-    if (salMin > 0 && j.salary) {
-      const nums = j.salary.replace(/[^0-9]/g,' ').trim().split(/\s+/).map(Number).filter(n=>n>0);
+    if (salMin > 0 && j.salaryText) {
+      const nums = j.salaryText.replace(/[^0-9]/g,' ').trim().split(/\s+/).map(Number).filter(n=>n>0);
       if (nums.length > 0) {
         salOk = Math.max(...nums) >= salMin;
       } else {
         salOk = false;
       }
-    } else if (salMin > 0 && !j.salary) {
-      salOk = false;
+    } else if (salMin > 0 && !j.salaryText) {
+      salOk = true; // salario sin confirmar: se incluye, marcado en la tarjeta
     }
-    return (!s||txt.includes(s))&&matchCat(j,c)&&matchType(j,tp)&&matchReg(j,r)&&matchLang(j,lg)&&salOk;
+    return (!s||txt.includes(s))&&matchCat(j,c)&&matchType(j,tp)&&matchReg(j,r)&&matchLang(j,lg)&&(!md||j.workMode===md)&&salOk;
   });
   displayedCount=0;
   render(true);
@@ -1061,10 +1096,10 @@ function render(reset){
         <div class="card-logo">${j.logo?`<img src="${j.logo}" alt="${j.company}" onerror="this.parentElement.textContent='${initials(j.company)}'">`:initials(j.company)}</div>
         ${isNew?'<span class="card-new">NEW</span>':''}
       </div>
-      <div><div class="card-title">${j.title}</div><div class="card-company">${j.company} · ${j.location||'Remote'}</div>${(j.location||'').toLowerCase().includes('worldwide')?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Verifica requisitos de ubicación antes de aplicar</div>':''}</div>
+      <div><div class="card-title">${j.title}</div><div class="card-company">${j.company} · ${FlexoriJobs.eligibilityLabel(j,lang)}</div>${j.eligibility&&j.eligibility.kind==='unknown'?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>':''}</div>
       <div class="card-tags">
-        ${j.salary ? (isPro ? `<span class="tag tag-g">${j.salary}</span>` : `<span class="tag tag-g" style="cursor:pointer" onclick="showSalaryLock()" title="Solo Pro">🔒 Ver salario</span>`) : ''}
-        <span class="tag tag-b">${(String(j.type||'Full-time')).replace(/_/g,' ')}</span>
+        ${j.salaryText ? (isPro ? `<span class="tag tag-g">${j.salaryText}</span>` : `<span class="tag tag-g" style="cursor:pointer" onclick="showSalaryLock()" title="Solo Pro">🔒 Ver salario</span>`) : ''}
+        <span class="tag tag-b">${FlexoriJobs.employmentLabel(j,lang)}</span><span class="tag tag-gray">${FlexoriJobs.workModeLabel(j,lang)}</span>
         ${tags.map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}
       </div>
       <div class="card-footer"><span class="card-date">${ago(j.date)}</span><span class="card-cta" style="background:var(--green);color:#0D1321;border-radius:100px;padding:4px 12px;font-weight:700">Aplicar →</span></div>`;
@@ -1076,7 +1111,7 @@ function render(reset){
 function loadMore(){render(false);}
 
 function clearFilters(){
-  ['job-search','f-cat','f-type','f-reg','f-lang'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['job-search','f-cat','f-type','f-reg','f-lang','f-mode','f-salary-min'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   filterJobs();
 }
 
@@ -1088,13 +1123,13 @@ function openModal(j){
   const logo=document.getElementById('m-logo');
   logo.innerHTML=j.logo?`<img src="${j.logo}" alt="${j.company}" onerror="this.parentElement.textContent='${initials(j.company)}'">`:initials(j.company);
   document.getElementById('m-company').textContent=j.company;
-  document.getElementById('m-location').textContent='📍 '+(j.location||'Remote');
+  document.getElementById('m-location').textContent='📍 '+FlexoriJobs.eligibilityLabel(j,lang)+(j.source?' · '+j.source:'');
   document.getElementById('m-title').textContent=j.title;
-  document.getElementById('m-tags').innerHTML=`${j.salary?`<span class="tag tag-g">${j.salary}</span>`:''}<span class="tag tag-b">${(String(j.type||'Full-time')).replace(/_/g,' ')}</span>${(j.tags||[]).slice(0,4).map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}`;
+  document.getElementById('m-tags').innerHTML=`${j.salaryText?`<span class="tag tag-g">${j.salaryText}</span>`:''}<span class="tag tag-b">${FlexoriJobs.employmentLabel(j,lang)}</span><span class="tag tag-gray">${FlexoriJobs.workModeLabel(j,lang)}</span>${(j.tags||[]).slice(0,4).map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}`;
   document.getElementById('m-meta').innerHTML=`
     <div class="modal-meta-card"><div class="modal-meta-label">Type</div><div class="modal-meta-value">${(String(j.type||'Full-time')).replace(/_/g,' ')}</div></div>
-    <div class="modal-meta-card"><div class="modal-meta-label">Location</div><div class="modal-meta-value">${j.location||'Worldwide'}</div></div>
-    ${j.salary?`<div class="modal-meta-card" style="border-color:rgba(29,158,117,0.3)"><div class="modal-meta-label">Salary</div><div class="modal-meta-value" style="color:#1D9E75">${j.salary}</div></div>`:''}
+    <div class="modal-meta-card"><div class="modal-meta-label">Location</div><div class="modal-meta-value">${FlexoriJobs.eligibilityLabel(j,lang)}</div></div>
+    ${j.salaryText?`<div class="modal-meta-card" style="border-color:rgba(29,158,117,0.3)"><div class="modal-meta-label">Salary</div><div class="modal-meta-value" style="color:#1D9E75">${j.salaryText}</div></div>`:''}
     <div class="modal-meta-card"><div class="modal-meta-label">Posted</div><div class="modal-meta-value">${ago(j.date)}</div></div>`;
   const clean=(j.description||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
   document.getElementById('m-desc').textContent=clean||'Visit the company website for the full job description.';
@@ -1197,10 +1232,10 @@ async function init(){
         <div class="card-logo">${j.logo?`<img src="${j.logo}" alt="${j.company}" onerror="this.parentElement.textContent='${initials(j.company)}'">`:initials(j.company)}</div>
         ${isNew?'<span class="card-new">NEW</span>':''}
       </div>
-      <div><div class="card-title">${j.title}</div><div class="card-company">${j.company} · ${j.location||'Remote'}</div>${(j.location||'').toLowerCase().includes('worldwide')?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Verifica requisitos de ubicación antes de aplicar</div>':''}</div>
+      <div><div class="card-title">${j.title}</div><div class="card-company">${j.company} · ${FlexoriJobs.eligibilityLabel(j,lang)}</div>${j.eligibility&&j.eligibility.kind==='unknown'?'<div style="font-size:10px;color:#F59E0B;margin-top:2px">⚠️ Ubicación sin confirmar — verifícala en la oferta original</div>':''}</div>
       <div class="card-tags">
-        ${j.salary?`<span class="tag tag-g">${j.salary}</span>`:''}
-        <span class="tag tag-b">${(String(j.type||'Full-time')).replace(/_/g,' ')}</span>
+        ${j.salaryText?`<span class="tag tag-g">${j.salaryText}</span>`:''}
+        <span class="tag tag-b">${FlexoriJobs.employmentLabel(j,lang)}</span><span class="tag tag-gray">${FlexoriJobs.workModeLabel(j,lang)}</span>
         ${tags.map(tg=>`<span class="tag tag-gray">${tg}</span>`).join('')}
       </div>
       <div class="card-footer"><span class="card-date">${ago(j.date)}</span><span class="card-cta">Ver →</span></div>`;

@@ -81,10 +81,10 @@ async function fetchOperativeJobs() {
         jobs.push({
           title: j.title,
           company: j.company_name,
-          location: j.candidate_required_location || 'Worldwide',
+          location: j.candidate_required_location || 'Ubicación sin confirmar',
           salary: j.salary || '',
           url: j.url,
-          type: (j.job_type || 'full_time').replace(/_/g, '-'),
+          type: j.job_type ? j.job_type.replace(/_/g, '-') : 'Jornada sin confirmar',
           category: j.category || ''
         });
       });

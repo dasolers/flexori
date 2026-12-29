@@ -1,3 +1,5 @@
+const F = require('../../jobs-normalize.js');
+
 exports.handler = async function(event, context) {
   const headers = {
     'Access-Control-Allow-Origin': '*',
@@ -19,15 +21,15 @@ exports.handler = async function(event, context) {
       const r = await fetch(url, { headers: { Accept: 'application/json' } });
       if (!r.ok) return [];
       const d = await r.json();
-      return (d.results || []).map(j => ({
+      return (d.results || []).map(j => F.normalizeJob({
         id: 'az_' + j.id,
         title: j.title,
         company: j.company?.display_name || '',
         logo: '',
         category: cat,
-        type: 'Full-time',
-        location: j.location?.display_name || 'USA',
-        salary: j.salary_min ? `$${Math.round(j.salary_min/1000)}k–$${Math.round((j.salary_max||j.salary_min)/1000)}k` : '',
+        employmentType: F.normalizeEmployment(j.contract_time || j.contract_type),
+        eligibility: F.normalizeEligibility(j.location?.display_name || ''), workMode: 'unknown',
+        salary: F.salaryObject(j.salary_min, j.salary_max, 'USD', 'year', !!j.salary_is_predicted),
         date: j.created || new Date().toISOString(),
         url: j.redirect_url || '',
         description: (j.description || '').replace(/<[^>]+>/g, '').slice(0, 300),
