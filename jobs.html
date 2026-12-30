@@ -708,13 +708,11 @@ function applyLang(l){
   document.getElementById('type-ft').textContent=t.typeFt;
   document.getElementById('type-pt').textContent=t.typePt;
   document.getElementById('type-ct').textContent=t.typeCt;
-  document.getElementById('type-fl').textContent=t.typeFl;
   document.getElementById('reg-all').textContent=t.regAll;
   document.getElementById('reg-ww').textContent=t.regWw;
   document.getElementById('reg-la').textContent=t.regLa;
   document.getElementById('reg-eu').textContent=t.regEu;
   document.getElementById('reg-us').textContent=t.regUs;
-  document.getElementById('reg-as').textContent=t.regAs;
   document.getElementById('lang-all').textContent=t.langAll;
   document.getElementById('lang-en').textContent=t.langEn;
   document.getElementById('lang-es').textContent=t.langEs;
@@ -908,7 +906,7 @@ async function fetchWWR(){
     {url:'https://weworkremotely.com/categories/remote-product-jobs.rss',cat:'Product'},
   ];
   const results=await Promise.allSettled(feeds.map(async({url,cat})=>{
-    const r=await fetch(url,{headers:{Accept:'application/rss+xml,application/xml,text/xml'}});
+    const r=await fetchWithTimeout(url,{headers:{Accept:'application/rss+xml,application/xml,text/xml'}},5000);
     if(!r.ok)return [];
     const xml=await r.text();
     const parser=new DOMParser();
