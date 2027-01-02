@@ -830,6 +830,20 @@ function fetchWithTimeout(url, options = {}, ms = 5000) {
     .finally(() => clearTimeout(timer));
 }
 
+/* Orden por defecto por relevancia para la audiencia de Flexori (LATAM):
+   elegibilidad LATAM/worldwide y remoto confirmado primero; fecha desempata. */
+function relevanceScore(j){
+  const e=j.eligibility||{kind:'unknown',regions:[]};
+  const r=e.regions||[];
+  let s=0;
+  if(e.kind==='worldwide'||r.includes('latam'))s+=3;
+  else if(r.includes('spain')||r.includes('europe'))s+=1;
+  if(j.workMode==='remote')s+=2;
+  else if(j.workMode!=='hybrid')s-=2;
+  if(j.source==='GetOnBoard'||j.language==='es')s+=1;
+  return s;
+}
+
 async function fetchAll(){
   const results=await Promise.allSettled([
     fetchRemotive(),fetchJobicy(),fetchArbeitnow(),
@@ -853,7 +867,7 @@ async function fetchAll(){
     if(companyCounts[co]>3)return false;
     return true;
   });
-  jobs.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  jobs.sort((a,b)=>relevanceScore(b)-relevanceScore(a)||new Date(b.date)-new Date(a.date));
   return jobs.length?jobs:getFallback();
 }
 
